@@ -1,0 +1,11 @@
+[
+  {
+    "id": "EVT-UR-101",
+    "type": "Uneven Road Pavement",
+    "location": "NH-48 Sector 7 Carriageway",
+    "iri_roughness": "6.8 m/km",
+    "bump_severity": "High",
+    "chassis_vibration": "0.84g",
+    "advisory": "Speed Restriction 40 km/h"
+  }
+]

@@ -256,7 +256,11 @@ export default function CommandCenter() {
                 : spotlightCam.id === "cam-03"
                 ? "/videos/traffic_tracked.mp4"
                 : spotlightCam.id === "cam-04"
-                ? "/videos/traffic_detected.mp4"
+                ? "/videos/traffic_pothole.mp4"
+                : spotlightCam.id === "cam-05"
+                ? "/videos/traffic_water_logging.mp4"
+                : spotlightCam.id === "cam-06"
+                ? "/videos/traffic_speed.mp4"
                 : "/videos/traffic_wrong_side.mp4"
             }
             alertBadge={spotlightCam.latestEvent}
@@ -340,7 +344,11 @@ export default function CommandCenter() {
                     : modalCamera.id === "cam-03"
                     ? "/videos/traffic_tracked.mp4"
                     : modalCamera.id === "cam-04"
-                    ? "/videos/traffic_detected.mp4"
+                    ? "/videos/traffic_pothole.mp4"
+                    : modalCamera.id === "cam-05"
+                    ? "/videos/traffic_water_logging.mp4"
+                    : modalCamera.id === "cam-06"
+                    ? "/videos/traffic_speed.mp4"
                     : "/videos/traffic_wrong_side.mp4"
                 }
                 controls

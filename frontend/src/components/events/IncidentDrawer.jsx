@@ -7,9 +7,15 @@ export default function IncidentDrawer({ incident, isOpen, onClose }) {
 
   if (!isOpen || !incident) return null;
 
-  const isWrongSide = (incident.event || incident.type || "").toLowerCase().includes("wrong-side");
-  const movementDirection = incident.direction || (isWrongSide ? "Westbound (Opposing)" : "Stationary (0 km/h)");
-  const expectedDirection = incident.expectedDirection || "Eastbound (Right)";
+  const titleLower = (incident.event || incident.type || incident.category || "").toLowerCase();
+  const isWrongSide = titleLower.includes("wrong");
+  const isPothole = titleLower.includes("pothole") || titleLower.includes("uneven");
+  const isWater = titleLower.includes("water") || titleLower.includes("flood");
+  const isSpeed = titleLower.includes("speed");
+  const isBlockage = titleLower.includes("block");
+
+  const movementDirection = incident.direction || (isWrongSide ? "Westbound (Opposing)" : isSpeed ? "High Velocity (118 km/h)" : "Stationary (0 km/h)");
+  const expectedDirection = incident.expectedDirection || (isSpeed ? "Speed Limit 80 km/h" : "Eastbound (Right)");
   const confidenceVal = incident.confidence
     ? (parseFloat(incident.confidence) > 1 ? (parseFloat(incident.confidence) / 100).toFixed(2) : incident.confidence)
     : "0.94";
@@ -21,7 +27,15 @@ export default function IncidentDrawer({ incident, isOpen, onClose }) {
   const timeDetected = incident.time?.slice(0, 5) || "09:42";
 
   // Determine appropriate evidence video
-  const videoSrc = isWrongSide ? "/videos/traffic_wrong_side.mp4" : "/videos/traffic_blockage.mp4";
+  const videoSrc = isPothole
+    ? "/videos/traffic_pothole.mp4"
+    : isWater
+    ? "/videos/traffic_water_logging.mp4"
+    : isSpeed
+    ? "/videos/traffic_speed.mp4"
+    : isBlockage
+    ? "/videos/traffic_blockage.mp4"
+    : "/videos/traffic_wrong_side.mp4";
 
   return (
     <div 

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "EVT-PH-001",
+    "type": "Pothole Hazard",
+    "hazard_id": "PH-01",
+    "location": "NH-48 Sector 6 (Chainage 34+210)",
+    "lane": "Lane 2",
+    "depth_cm": 9.4,
+    "severity": "Critical",
+    "status": "Active Hazard",
+    "action": "Immediate Patching Dispatched"
+  },
+  {
+    "id": "EVT-PH-002",
+    "type": "Pothole Hazard",
+    "hazard_id": "PH-02",
+    "location": "NH-48 Sector 6 (Chainage 34+245)",
+    "lane": "Lane 3",
+    "depth_cm": 7.2,
+    "severity": "High",
+    "status": "Active Hazard",
+    "action": "Maintenance Flagged"
+  },
+  {
+    "id": "EVT-UR-001",
+    "type": "Uneven Road Surface",
+    "hazard_id": "UR-01",
+    "location": "Sector 6 Overpass Approach",
+    "iri_score": "6.4 m/km (Poor)",
+    "severity": "Medium",
+    "status": "Warning Active",
+    "action": "Speed Advisory Broadcast (40 km/h)"
+  }
+]

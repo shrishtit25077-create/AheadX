@@ -12,9 +12,9 @@ export default function CameraCard({ camera, onClick, onSpotlight }) {
     "cam-01": "/videos/traffic_wrong_side.mp4",
     "cam-02": "/videos/traffic_blockage.mp4",
     "cam-03": "/videos/traffic_tracked.mp4",
-    "cam-04": "/videos/traffic_detected.mp4",
-    "cam-05": "/videos/traffic_wrong_side.mp4",
-    "cam-06": "/videos/traffic_blockage.mp4",
+    "cam-04": "/videos/traffic_pothole.mp4",
+    "cam-05": "/videos/traffic_water_logging.mp4",
+    "cam-06": "/videos/traffic_speed.mp4",
   };
 
   const videoSrc = videoMap[camera.id] || "/videos/traffic_wrong_side.mp4";

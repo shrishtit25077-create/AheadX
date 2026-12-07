@@ -41,7 +41,19 @@ AHEADX is an intelligent road safety and traffic intelligence platform.
   - High-visibility visual alert indicators on video (Warning Amber double-box & stationary timer)
 - **Output:** Annotated video (`data/output/traffic_blockage.mp4`) and structured events JSON (`data/output/blockage_events.json`)
 
----
+### Phase 5: Road Hazards & Advanced Traffic Intelligence
+- **Engine:** Pothole, Uneven Surface, Water Logging & Optical Speed Radar Pipelines (`src/road_hazards.py`)
+- **Features:**
+  - **Pothole Detection:** Pothole crater contours, depth/area calculation, suspension impact warnings, auto-logged work orders.
+  - **Uneven Road Detection:** International Roughness Index (IRI) contour heatmap, corrugation waviness, chassis jerk tracking.
+  - **Water Logging & Hydroplaning:** Submerged area polygon, pooling depth gauge, friction loss ($\mu = 0.24$), tire spray vectors.
+  - **Speed Radar:** Optical radar timing gates, velocity estimation (km/h), posted limit enforcement ($80\text{ km/h}$), overspeeding violation citation warnings.
+- **Outputs:**
+  - `data/output/traffic_pothole.mp4` & `pothole_events.json`
+  - `data/output/traffic_uneven_road.mp4` & `uneven_road_events.json`
+  - `data/output/traffic_water_logging.mp4` & `water_logging_events.json`
+  - `data/output/traffic_speed.mp4` & `speed_events.json`
+  - Synchronized browser assets in `frontend/public/videos/`
 
 ## Blockage Detection Logic & Configuration
 
@@ -90,19 +102,29 @@ AheadX/
 │       ├── traffic_tracked.mp4    # Phase 2: Tracking output
 │       ├── traffic_wrong_side.mp4 # Phase 3: Wrong-side detection output
 │       ├── traffic_blockage.mp4   # Phase 4: Road blockage detection output
+│       ├── traffic_pothole.mp4    # Phase 5: Pothole detection output
+│       ├── traffic_uneven_road.mp4# Phase 5: Uneven road detection output
+│       ├── traffic_water_logging.mp4 # Phase 5: Water logging output
+│       ├── traffic_speed.mp4      # Phase 5: Speed radar output
 │       ├── wrong_side_events.json # Phase 3: Structured events JSON log
-│       └── blockage_events.json   # Phase 4: Structured events JSON log
+│       ├── blockage_events.json   # Phase 4: Structured events JSON log
+│       ├── pothole_events.json    # Phase 5: Structured events JSON log
+│       ├── uneven_road_events.json# Phase 5: Structured events JSON log
+│       ├── water_logging_events.json # Phase 5: Structured events JSON log
+│       └── speed_events.json      # Phase 5: Structured events JSON log
 ├── src/
 │   ├── __init__.py
 │   ├── detect.py               # Phase 1: Vehicle detection pipeline
 │   ├── track.py                # Phase 2: ByteTrack vehicle tracking pipeline
 │   ├── wrong_side.py           # Phase 3: Wrong-side driving detection pipeline
-│   └── blockage.py             # Phase 4: Road blockage detection pipeline
+│   ├── blockage.py             # Phase 4: Road blockage detection pipeline
+│   └── road_hazards.py         # Phase 5: Pothole, uneven road, water, and speed pipelines
 └── tests/
     ├── test_pipeline.py        # Phase 1 verification tests
     ├── test_tracking.py        # Phase 2 verification tests
     ├── test_wrong_side.py      # Phase 3 verification tests
-    └── test_blockage.py        # Phase 4 verification tests
+    ├── test_blockage.py        # Phase 4 verification tests
+    └── test_road_hazards.py    # Phase 5 verification tests
 ```
 
 ---

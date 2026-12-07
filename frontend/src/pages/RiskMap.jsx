@@ -230,7 +230,19 @@ export default function RiskMap() {
           <div className="space-y-4">
             <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 aspect-video flex items-center justify-center shadow-md">
               <video
-                src="/videos/traffic_wrong_side.mp4"
+                src={
+                  inspectedCam?.id === "cam-02"
+                    ? "/videos/traffic_blockage.mp4"
+                    : inspectedCam?.id === "cam-03"
+                    ? "/videos/traffic_tracked.mp4"
+                    : inspectedCam?.id === "cam-04"
+                    ? "/videos/traffic_pothole.mp4"
+                    : inspectedCam?.id === "cam-05"
+                    ? "/videos/traffic_water_logging.mp4"
+                    : inspectedCam?.id === "cam-06"
+                    ? "/videos/traffic_speed.mp4"
+                    : "/videos/traffic_wrong_side.mp4"
+                }
                 controls
                 autoPlay
                 loop

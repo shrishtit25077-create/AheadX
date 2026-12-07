@@ -1,0 +1,28 @@
+[
+  {
+    "id": "EVT-SPD-001",
+    "type": "Overspeeding Violation",
+    "vehicle_id": "#104",
+    "vehicle_class": "SUV",
+    "speed_kmh": 118.6,
+    "speed_limit_kmh": 80.0,
+    "excess_speed_kmh": 38.6,
+    "location": "NH-48 Expressway Sector 8 (Chainage 42+800)",
+    "severity": "Critical",
+    "status": "E-Challan Dispatched",
+    "citation_penalty": "\u20b92,000 (MV Act Sec 183)"
+  },
+  {
+    "id": "EVT-SPD-002",
+    "type": "Overspeeding Violation",
+    "vehicle_id": "#88",
+    "vehicle_class": "Car",
+    "speed_kmh": 104.2,
+    "speed_limit_kmh": 80.0,
+    "excess_speed_kmh": 24.2,
+    "location": "NH-48 Expressway Sector 8",
+    "severity": "High",
+    "status": "Violation Logged",
+    "citation_penalty": "\u20b91,500 (MV Act Sec 183)"
+  }
+]

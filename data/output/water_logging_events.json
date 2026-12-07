@@ -1,0 +1,12 @@
+[
+  {
+    "id": "EVT-WL-001",
+    "type": "Water Logging Hazard",
+    "location": "North Flyover Drainage Ingress (Chainage 38+100)",
+    "pooling_depth_cm": 14.8,
+    "flooded_area_sqm": 44.5,
+    "hydroplaning_risk": "Severe (Level 4)",
+    "status": "Critical Road Inundation",
+    "action": "Submersible Pumps & Drainage Team Dispatched"
+  }
+]

@@ -107,7 +107,11 @@ export default function LiveMonitoring() {
                     : selectedCamera.id === "cam-03"
                     ? "/videos/traffic_tracked.mp4"
                     : selectedCamera.id === "cam-04"
-                    ? "/videos/traffic_detected.mp4"
+                    ? "/videos/traffic_pothole.mp4"
+                    : selectedCamera.id === "cam-05"
+                    ? "/videos/traffic_water_logging.mp4"
+                    : selectedCamera.id === "cam-06"
+                    ? "/videos/traffic_speed.mp4"
                     : "/videos/traffic_wrong_side.mp4"
                 }
                 controls
