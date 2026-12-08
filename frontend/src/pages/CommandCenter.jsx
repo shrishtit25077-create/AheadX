@@ -1,406 +1,586 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  LayoutGrid,
-  Maximize2,
-  SlidersHorizontal,
-  ArrowRight,
-  TrendingUp,
-  ShieldAlert,
-  AlertTriangle,
-  Radio,
-  Video,
-  Activity,
   Layers,
-  Sparkles,
+  ShieldAlert,
+  Eye,
+  SlidersHorizontal,
+  ChevronRight,
+  ChevronLeft,
+  Video,
+  ArrowUpRight,
 } from "lucide-react";
+import UrbanRiskMap from "../components/map/UrbanRiskMap";
 import CameraCard from "../components/video/CameraCard";
 import VideoPanel from "../components/video/VideoPanel";
-import IncidentTable from "../components/events/IncidentTable";
+import VideoFeedBox from "../components/video/VideoFeedBox";
 import IncidentDrawer from "../components/events/IncidentDrawer";
 import Modal from "../components/common/Modal";
-import { systemMeta, camerasData, allIncidents } from "../data/mockData";
+import {
+  systemMeta,
+  riskMarkersData,
+  camerasData,
+  allIncidents,
+  getCameraVideoSrc,
+} from "../data/mockData";
 
-export default function CommandCenter() {
+export default function CommandCenter({ selectedCorridorId = "all", onSelectCorridor }) {
   const { summaryMetrics } = systemMeta;
 
-  // View state: 'grid' (4-channel matrix) or 'spotlight' (dominant single feed)
-  const [viewMode, setViewMode] = useState("grid");
-  const [spotlightCam, setSpotlightCam] = useState(camerasData[0]);
-  const [modalCamera, setModalCamera] = useState(null);
-  const [selectedIncident, setSelectedIncident] = useState(null);
-  const [incidentFilter, setIncidentFilter] = useState("all");
-
-  // The 4 main primary CCTV channels for the 4-up matrix
-  const matrixCameras = camerasData.slice(0, 4);
-
-  // Filter incidents for table
-  const filteredIncidents = allIncidents.filter((inc) => {
-    if (incidentFilter === "all") return true;
-    if (incidentFilter === "wrong-side") return inc.category === "wrong-side";
-    if (incidentFilter === "blockage") return inc.category === "blockage";
-    return true;
+  const [riskFilter, setRiskFilter] = useState("all");
+  const [layers, setLayers] = useState({
+    network: true,
+    heatmap: true,
+    cameras: true,
+    vehicles: true,
   });
 
+  const [leftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [mobileSheet, setMobileSheet] = useState(null); // 'controls' | 'alerts' | null
+
+  const [showMatrixSection, setShowMatrixSection] = useState(false);
+  const [spotlightCam, setSpotlightCam] = useState(null);
+  const [modalCamera, setModalCamera] = useState(null);
+  const [selectedIncident, setSelectedIncident] = useState(null);
+
+  const selectedZone =
+    riskMarkersData.find((z) => z.id === selectedCorridorId) || riskMarkersData[0];
+
+  const focusCoords =
+    selectedCorridorId !== "all"
+      ? riskMarkersData.find((z) => z.id === selectedCorridorId)?.coordinates || null
+      : null;
+
+  const visibleMarkers = riskMarkersData.filter((m) => {
+    if (riskFilter === "all") return true;
+    return m.riskColor === riskFilter;
+  });
+
+  const priorityAlerts = allIncidents.filter((i) => i.status !== "Resolved").slice(0, 4);
+
+  const openCameraByName = (cameraName) => {
+    const cam =
+      camerasData.find((c) => c.name.toLowerCase() === (cameraName || "").toLowerCase()) ||
+      camerasData[0];
+    setModalCamera(cam);
+  };
+
+  const toggleLayer = (key) => setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
+
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-16">
-      {/* Executive Command Header */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-soft-pulse"></span>
-            <span className="text-xs font-bold font-mono-tech uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-              Corridor Operations Live
-            </span>
-            <span className="text-xs text-slate-400 font-mono-tech">· 4-Channel Synchronized Ingestion</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight font-sans">
-            Corridor Intelligence & Surveillance Matrix
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Real-time automated computer vision telemetry across NH-48 Express (Sector 4 Carriageway)
-          </p>
-        </div>
-
-        {/* View Switcher Controls */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200 text-xs shadow-inner">
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold transition-all duration-200 ${
-                viewMode === "grid"
-                  ? "bg-white text-blue-600 shadow-sm border border-slate-200/60"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>4-Cam Grid</span>
-            </button>
-            <button
-              onClick={() => setViewMode("spotlight")}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold transition-all duration-200 ${
-                viewMode === "spotlight"
-                  ? "bg-white text-blue-600 shadow-sm border border-slate-200/60"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span>Spotlight Feed</span>
-            </button>
-          </div>
-
-          <Link
-            to="/monitoring"
-            className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition shadow-2xs"
-          >
-            <span>All 6 Feeds</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      </div>
-
-      {/* Executive KPI Stat Cards (4-Grid) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {/* Vehicles Monitored */}
-        <div className="glass-panel glass-panel-hover p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-400 font-mono-tech">
-              Active Vehicles
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200/80 flex items-center justify-center text-blue-600 shadow-2xs">
-              <Activity className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 font-mono-tech">
-              {summaryMetrics.vehiclesMonitored}
-            </span>
-            <span className="text-xs font-semibold text-emerald-600 font-mono-tech flex items-center">
-              +14% <TrendingUp className="w-3 h-3 ml-0.5" />
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-2">
-            Corridor density: Normal flow (avg 68 km/h)
-          </p>
-          <div className="absolute -bottom-6 -right-6 w-20 h-20 bg-blue-500/5 rounded-full blur-xl pointer-events-none" />
-        </div>
-
-        {/* Active AI Incidents */}
-        <div className="glass-panel glass-panel-hover p-5 rounded-2xl border border-rose-200/80 bg-rose-50/20 shadow-xs relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-rose-500 font-mono-tech">
-              Active Incidents
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shadow-2xs">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-rose-700 font-mono-tech">
-              {summaryMetrics.activeEvents}
-            </span>
-            <span className="text-xs font-semibold text-rose-600 font-mono-tech px-2 py-0.5 rounded-full bg-rose-100/80">
-              2 Critical
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-2">
-            Automated triggers under active supervision
-          </p>
-          <div className="absolute -bottom-6 -right-6 w-20 h-20 bg-rose-500/10 rounded-full blur-xl pointer-events-none" />
-        </div>
-
-        {/* High-Risk Triage */}
-        <div className="glass-panel glass-panel-hover p-5 rounded-2xl border border-amber-200/80 bg-amber-50/20 shadow-xs relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-amber-600 font-mono-tech">
-              Triage Priority
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600 shadow-2xs">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-amber-800 font-mono-tech">
-              {summaryMetrics.highRiskIncidents}
-            </span>
-            <span className="text-xs font-semibold text-amber-700 font-mono-tech">
-              Requires Action
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-2">
-            Wrong-side vehicle #185 & Stopped car #72
-          </p>
-          <div className="absolute -bottom-6 -right-6 w-20 h-20 bg-amber-500/10 rounded-full blur-xl pointer-events-none" />
-        </div>
-
-        {/* Optical Grid Health */}
-        <div className="glass-panel glass-panel-hover p-5 rounded-2xl border border-slate-200/80 shadow-xs relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-slate-400 font-mono-tech">
-              Optical Pipeline
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 shadow-2xs">
-              <Radio className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-slate-900 font-mono-tech">
-              {summaryMetrics.camerasOnline} / {summaryMetrics.totalCameras}
-            </span>
-            <span className="text-xs font-semibold text-emerald-600 font-mono-tech">
-              100% Online
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-2 font-mono-tech">
-            Pipeline: 31.5 FPS · Latency: 32ms
-          </p>
-          <div className="absolute -bottom-6 -right-6 w-20 h-20 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
-        </div>
-      </div>
-
-      {/* CORE SECTION: Multi-Camera Monitoring Grid or Spotlight Mode */}
-      {viewMode === "grid" ? (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                Synchronized CCTV Matrix (4 Channels)
-              </h2>
-              <span className="text-xs font-mono-tech text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full font-semibold">
-                QUAD VIEW
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 hidden sm:block">
-              Click any feed to open high-definition inspection & telemetry
-            </p>
-          </div>
-
-          {/* 4-Channel Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {matrixCameras.map((camera) => (
-              <CameraCard
-                key={camera.id}
-                camera={camera}
-                onClick={() => setModalCamera(camera)}
-              />
-            ))}
-          </div>
-        </div>
-      ) : (
-        /* Spotlight View */
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                Spotlight Optical Stream — {spotlightCam.name} ({spotlightCam.label})
-              </h2>
-            </div>
-            <button
-              onClick={() => setViewMode("grid")}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1"
-            >
-              <span>Back to 4-Cam Grid</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <VideoPanel
-            cameraName={spotlightCam.name}
-            location={spotlightCam.location}
-            activeVehicles={spotlightCam.activeVehicles}
-            fps={spotlightCam.fps}
-            resolution={spotlightCam.resolution}
-            videoSrc={
-              spotlightCam.id === "cam-02"
-                ? "/videos/traffic_blockage.mp4"
-                : spotlightCam.id === "cam-03"
-                ? "/videos/traffic_tracked.mp4"
-                : spotlightCam.id === "cam-04"
-                ? "/videos/traffic_pothole.mp4"
-                : spotlightCam.id === "cam-05"
-                ? "/videos/traffic_water_logging.mp4"
-                : spotlightCam.id === "cam-06"
-                ? "/videos/traffic_speed.mp4"
-                : "/videos/traffic_wrong_side.mp4"
-            }
-            alertBadge={spotlightCam.latestEvent}
-          />
-
-          {/* Quick channel switch carousel below spotlight */}
-          <div className="grid grid-cols-4 gap-3 pt-2">
-            {matrixCameras.map((cam) => (
-              <button
-                key={cam.id}
-                onClick={() => setSpotlightCam(cam)}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  spotlightCam.id === cam.id
-                    ? "bg-blue-50 border-blue-300 ring-2 ring-blue-500/20 shadow-xs"
-                    : "bg-white border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                <div className="text-[11px] font-mono-tech font-bold text-slate-900">{cam.name}</div>
-                <div className="text-xs font-medium text-slate-600 truncate">{cam.label}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Live Incident Stream & Triage Center */}
-      <div className="space-y-4 pt-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <h2 className="text-base font-bold text-slate-900 tracking-tight">
-              Active Incident Stream & Triage Queue
-            </h2>
-            <span className="text-xs font-mono-tech text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full font-bold">
-              {filteredIncidents.length} EVENTS
-            </span>
-          </div>
-
-          {/* Filter Tabs */}
-          <div className="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200 text-xs">
-            {[
-              { id: "all", label: "All Events" },
-              { id: "wrong-side", label: "Wrong-Side" },
-              { id: "blockage", label: "Road Blockage" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setIncidentFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg transition font-medium ${
-                  incidentFilter === tab.id
-                    ? "bg-white text-slate-900 font-semibold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Incidents Table */}
-        <IncidentTable
-          incidents={filteredIncidents}
-          onSelectIncident={(incident) => setSelectedIncident(incident)}
+    <div className="flex-1 flex flex-col min-h-0 bg-[#F7F8F7]">
+      {/* MAP-FIRST HERO WORKSPACE (~70%+ viewport) */}
+      <div className="relative flex-1 min-h-[520px] lg:min-h-[600px] bg-[#101820] overflow-hidden">
+        <UrbanRiskMap
+          markers={visibleMarkers}
+          selectedZone={selectedZone}
+          onSelectZone={(zone) => onSelectCorridor && onSelectCorridor(zone.id)}
+          onInspectCamera={openCameraByName}
+          layers={layers}
+          focusCoords={focusCoords}
         />
+
+        {/* Mobile Bottom Sheet Trigger Bar */}
+        <div className="md:hidden absolute top-3 left-3 right-3 z-[420] flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileSheet((s) => (s === "controls" ? null : "controls"))}
+            className="px-3 py-2 rounded-md bg-white border border-[#E8EBEA] text-xs font-semibold text-[#111820] shadow-md flex items-center gap-1.5"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#15966B]" />
+            <span>Layers &amp; Filters</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileSheet((s) => (s === "alerts" ? null : "alerts"))}
+            className="px-3 py-2 rounded-md bg-white border border-[#E8EBEA] text-xs font-semibold text-[#111820] shadow-md flex items-center gap-1.5"
+          >
+            <ShieldAlert className="w-3.5 h-3.5 text-[#DC4545]" />
+            <span>Zone &amp; Alerts ({priorityAlerts.length})</span>
+          </button>
+        </div>
+
+        {/* FLOATING LEFT PANEL (Desktop) */}
+        <div className="hidden md:block absolute top-4 left-4 z-[420]">
+          {leftPanelOpen ? (
+            <div className="w-64 bg-white border border-[#E8EBEA] rounded-lg shadow-lg overflow-hidden">
+              <div className="px-3.5 py-2.5 border-b border-[#E8EBEA] flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111820]">
+                  <Layers className="w-3.5 h-3.5 text-[#15966B]" />
+                  <span>Corridor &amp; Layers</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLeftPanelOpen(false)}
+                  aria-label="Collapse layers panel"
+                  className="p-1 rounded text-[#6B7280] hover:text-[#111820] hover:bg-[#F7F8F7]"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="p-3.5 space-y-4 text-xs">
+                {/* Corridor Selector */}
+                <div className="space-y-1.5">
+                  <label htmlFor="left-corridor" className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                    Corridor Focus
+                  </label>
+                  <select
+                    id="left-corridor"
+                    value={selectedCorridorId}
+                    onChange={(e) => onSelectCorridor && onSelectCorridor(e.target.value)}
+                    className="w-full bg-[#F7F8F7] border border-[#E8EBEA] rounded-md px-2.5 py-1.5 text-xs font-medium text-[#111820] focus:outline-none focus:border-[#15966B]"
+                  >
+                    <option value="all">All Sample Sectors</option>
+                    {riskMarkersData.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Risk Filters */}
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                    Risk Severity Filter
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[
+                      { id: "all", label: "All Zones" },
+                      { id: "red", label: "Critical" },
+                      { id: "yellow", label: "Warning" },
+                      { id: "green", label: "Safe" },
+                    ].map((f) => (
+                      <button
+                        type="button"
+                        key={f.id}
+                        onClick={() => setRiskFilter(f.id)}
+                        className={`px-2.5 py-1.5 rounded text-[11px] font-medium border transition ${
+                          riskFilter === f.id
+                            ? "bg-[#15966B]/10 text-[#15966B] border-[#15966B]/40 font-semibold"
+                            : "bg-white text-[#6B7280] border-[#E8EBEA] hover:text-[#111820]"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Layer Toggles */}
+                <div className="space-y-1.5 pt-2 border-t border-[#E8EBEA]">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                    Map Overlays
+                  </div>
+                  {[
+                    { key: "network", label: "Road Network" },
+                    { key: "heatmap", label: "Risk Heatmap" },
+                    { key: "cameras", label: "Camera Nodes" },
+                    { key: "vehicles", label: "Sample Vehicles" },
+                  ].map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex items-center justify-between py-1 cursor-pointer select-none"
+                    >
+                      <span className="text-xs text-[#111820]">{item.label}</span>
+                      <input
+                        type="checkbox"
+                        checked={layers[item.key]}
+                        onChange={() => toggleLayer(item.key)}
+                        className="accent-[#15966B] w-3.5 h-3.5 rounded"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setLeftPanelOpen(true)}
+              className="bg-white border border-[#E8EBEA] rounded-md px-3 py-2 text-xs font-semibold text-[#111820] shadow-md flex items-center gap-1.5 hover:bg-[#F7F8F7]"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#15966B]" />
+              <span>Layers</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#6B7280]" />
+            </button>
+          )}
+        </div>
+
+        {/* FLOATING RIGHT PANEL (Desktop) */}
+        <div className="hidden md:block absolute top-4 right-4 z-[420]">
+          {rightPanelOpen ? (
+            <div className="w-80 bg-white border border-[#E8EBEA] rounded-lg shadow-lg overflow-hidden">
+              {/* Dark Risk Overview Header (#17232D) */}
+              <div className="bg-[#17232D] text-white p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono-tech uppercase tracking-wider text-[#15966B] font-semibold">
+                    Selected Zone · Sample
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRightPanelOpen(false)}
+                    aria-label="Collapse alerts panel"
+                    className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/10"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-white truncate">{selectedZone.name}</h2>
+                    <p className="text-[11px] text-slate-300 truncate">
+                      {selectedZone.roadType} · {selectedZone.camera}
+                    </p>
+                  </div>
+                  <span
+                    className="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded shrink-0"
+                    style={{
+                      backgroundColor:
+                        selectedZone.riskColor === "red"
+                          ? "rgba(220,69,69,0.22)"
+                          : selectedZone.riskColor === "yellow"
+                          ? "rgba(229,161,59,0.22)"
+                          : "rgba(21,150,107,0.22)",
+                      color:
+                        selectedZone.riskColor === "red"
+                          ? "#FCA5A5"
+                          : selectedZone.riskColor === "yellow"
+                          ? "#FCD34D"
+                          : "#6EE7B7",
+                    }}
+                  >
+                    {selectedZone.riskLevel.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px]">
+                  <span className="text-slate-300 font-mono-tech">
+                    {selectedZone.hourlyDensity} · {selectedZone.speedLimit}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openCameraByName(selectedZone.camera)}
+                    className="inline-flex items-center gap-1 font-semibold text-[#15966B] hover:text-emerald-300"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Inspect Feed</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Priority Alerts List */}
+              <div className="p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                    Priority Alerts (Sample)
+                  </span>
+                  <Link
+                    to="/incidents"
+                    className="text-[11px] font-semibold text-[#15966B] hover:underline"
+                  >
+                    View all →
+                  </Link>
+                </div>
+
+                <div className="divide-y divide-[#E8EBEA] max-h-56 overflow-y-auto">
+                  {priorityAlerts.map((evt) => {
+                    const isCrit = evt.severity === "High";
+                    return (
+                      <div key={evt.id} className="py-2 flex items-center justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: isCrit ? "#DC4545" : "#E5A13B" }}
+                            />
+                            <span className="text-xs font-semibold text-[#111820] truncate">
+                              {evt.event}
+                            </span>
+                          </div>
+                          <div className="text-[10px] font-mono-tech text-[#6B7280] truncate pl-3.5">
+                            {evt.camera} · {evt.location} · {evt.time}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedIncident(evt)}
+                          className="px-2 py-1 rounded text-[11px] font-semibold text-[#111820] bg-[#F7F8F7] hover:bg-[#E8EBEA] border border-[#E8EBEA] shrink-0 transition"
+                        >
+                          Review
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setRightPanelOpen(true)}
+              className="bg-white border border-[#E8EBEA] rounded-md px-3 py-2 text-xs font-semibold text-[#111820] shadow-md flex items-center gap-1.5 hover:bg-[#F7F8F7]"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 text-[#6B7280]" />
+              <ShieldAlert className="w-3.5 h-3.5 text-[#DC4545]" />
+              <span>Risk &amp; Alerts</span>
+            </button>
+          )}
+        </div>
+
+        {/* MOBILE BOTTOM SHEET OVERLAY */}
+        {mobileSheet && (
+          <div className="md:hidden absolute inset-x-3 bottom-3 z-[430] bg-white border border-[#E8EBEA] rounded-lg shadow-xl p-4 max-h-[65%] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#E8EBEA]">
+              <span className="text-xs font-bold text-[#111820]">
+                {mobileSheet === "controls" ? "Corridor & Map Layers" : `${selectedZone.name} · Alerts`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileSheet(null)}
+                className="text-xs font-semibold text-[#6B7280]"
+              >
+                Close
+              </button>
+            </div>
+
+            {mobileSheet === "controls" ? (
+              <div className="space-y-3 text-xs">
+                <select
+                  value={selectedCorridorId}
+                  onChange={(e) => onSelectCorridor && onSelectCorridor(e.target.value)}
+                  className="w-full bg-[#F7F8F7] border border-[#E8EBEA] rounded-md px-2.5 py-2 text-xs"
+                >
+                  <option value="all">All Sample Sectors</option>
+                  {riskMarkersData.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { id: "all", label: "All" },
+                    { id: "red", label: "Critical" },
+                    { id: "yellow", label: "Warn" },
+                    { id: "green", label: "Safe" },
+                  ].map((f) => (
+                    <button
+                      type="button"
+                      key={f.id}
+                      onClick={() => setRiskFilter(f.id)}
+                      className={`py-1.5 rounded border text-[11px] font-medium ${
+                        riskFilter === f.id
+                          ? "bg-[#15966B]/10 text-[#15966B] border-[#15966B]/40"
+                          : "border-[#E8EBEA] text-[#6B7280]"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#6B7280]">{selectedZone.lastDetectedEvent}</span>
+                  <button
+                    type="button"
+                    onClick={() => openCameraByName(selectedZone.camera)}
+                    className="font-semibold text-[#15966B]"
+                  >
+                    Inspect Feed →
+                  </button>
+                </div>
+                <div className="divide-y divide-[#E8EBEA]">
+                  {priorityAlerts.map((evt) => (
+                    <div key={evt.id} className="py-2 flex items-center justify-between gap-2">
+                      <span className="font-medium text-[#111820] truncate">{evt.event}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedIncident(evt)}
+                        className="px-2 py-1 rounded bg-[#F7F8F7] border border-[#E8EBEA] text-[11px] font-semibold"
+                      >
+                        Review
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* BOTTOM COMPACT METRICS STRIP (Fine vertical dividers, no oversized cards) */}
+      <div className="bg-white border-t border-[#E8EBEA] px-4 sm:px-6 py-3.5">
+        <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E8EBEA] flex-1">
+            <div className="py-1 sm:pr-5">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-bold font-mono-tech text-[#111820]">
+                  {summaryMetrics.vehiclesMonitored}
+                </span>
+                <span className="text-[11px] font-mono-tech text-[#15966B]">sample</span>
+              </div>
+              <div className="text-xs text-[#6B7280]">Tracked Objects</div>
+            </div>
+
+            <div className="py-1 sm:px-5">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-bold font-mono-tech text-[#DC4545]">
+                  {summaryMetrics.activeEvents}
+                </span>
+                <span className="text-[11px] font-mono-tech text-[#DC4545]">2 critical</span>
+              </div>
+              <div className="text-xs text-[#6B7280]">Flagged Risk Events</div>
+            </div>
+
+            <div className="py-1 sm:px-5">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-bold font-mono-tech text-[#111820]">
+                  {summaryMetrics.highRiskIncidents}
+                </span>
+                <span className="text-[11px] font-mono-tech text-[#E5A13B]">priority</span>
+              </div>
+              <div className="text-xs text-[#6B7280]">Triage Queue</div>
+            </div>
+
+            <div className="py-1 sm:pl-5">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-bold font-mono-tech text-[#111820]">
+                  {summaryMetrics.camerasOnline}/{summaryMetrics.totalCameras}
+                </span>
+                <span className="text-[11px] font-mono-tech text-[#15966B]">demo ready</span>
+              </div>
+              <div className="text-xs text-[#6B7280]">Active Sample Channels</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowMatrixSection((v) => !v)}
+              className="px-3.5 py-2 rounded-md border border-[#E8EBEA] bg-[#F7F8F7] hover:bg-[#E8EBEA]/60 text-xs font-semibold text-[#111820] inline-flex items-center gap-1.5 transition"
+            >
+              <Video className="w-3.5 h-3.5 text-[#15966B]" />
+              <span>{showMatrixSection ? "Hide CCTV Matrix" : "Show CCTV Matrix"}</span>
+            </button>
+
+            <Link
+              to="/monitoring"
+              className="px-3.5 py-2 rounded-md bg-[#111820] hover:bg-[#17232D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+            >
+              <span>Full CCTV Matrix</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* EXPANDABLE CCTV SURVEILLANCE MATRIX DRAWER */}
+      {showMatrixSection && (
+        <section className="border-t border-[#E8EBEA] bg-[#F7F8F7] p-4 sm:p-6">
+          <div className="max-w-[1440px] mx-auto space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-[#111820]">
+                  CCTV Monitoring Matrix (Sample Feeds)
+                </h2>
+                <p className="text-xs text-[#6B7280]">
+                  Computer vision prototype clips across wrong-side, blockage, tracking, and hazard detection.
+                </p>
+              </div>
+              {spotlightCam && (
+                <button
+                  type="button"
+                  onClick={() => setSpotlightCam(null)}
+                  className="text-xs font-semibold text-[#15966B] hover:underline"
+                >
+                  Back to 2-Column Grid
+                </button>
+              )}
+            </div>
+
+            {spotlightCam ? (
+              <VideoPanel
+                cameraName={spotlightCam.name}
+                location={spotlightCam.location}
+                activeVehicles={spotlightCam.activeVehicles}
+                fps={spotlightCam.fps}
+                resolution={spotlightCam.resolution}
+                videoSrc={getCameraVideoSrc(spotlightCam.id)}
+                alertBadge={spotlightCam.latestEvent}
+              />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {camerasData.slice(0, 4).map((camera) => (
+                  <CameraCard
+                    key={camera.id}
+                    camera={camera}
+                    onClick={() => setModalCamera(camera)}
+                    onSpotlight={() => setSpotlightCam(camera)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Camera Inspection Modal */}
       {modalCamera && (
         <Modal
           isOpen={!!modalCamera}
           onClose={() => setModalCamera(null)}
-          title={`${modalCamera.name} — ${modalCamera.label}`}
-          subtitle={`${modalCamera.location} · Resolution ${modalCamera.resolution} · ${modalCamera.fps} FPS`}
+          title={`${modalCamera.id.toUpperCase()} — ${modalCamera.label}`}
+          subtitle={`${modalCamera.location} · ${modalCamera.resolution} · ${modalCamera.fps} FPS`}
         >
-          <div className="space-y-5">
-            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 shadow-md">
-              <video
-                src={
-                  modalCamera.id === "cam-02"
-                    ? "/videos/traffic_blockage.mp4"
-                    : modalCamera.id === "cam-03"
-                    ? "/videos/traffic_tracked.mp4"
-                    : modalCamera.id === "cam-04"
-                    ? "/videos/traffic_pothole.mp4"
-                    : modalCamera.id === "cam-05"
-                    ? "/videos/traffic_water_logging.mp4"
-                    : modalCamera.id === "cam-06"
-                    ? "/videos/traffic_speed.mp4"
-                    : "/videos/traffic_wrong_side.mp4"
-                }
+          <div className="space-y-4">
+            <div className="rounded-md overflow-hidden border border-[#E8EBEA] bg-[#101820] aspect-video flex items-center justify-center">
+              <VideoFeedBox
+                src={getCameraVideoSrc(modalCamera.id)}
+                label={`${modalCamera.name} — ${modalCamera.label}`}
+                streamType={modalCamera.streamType}
+                allowedDirection={modalCamera.allowedDirection}
+                activeVehicles={modalCamera.activeVehicles}
                 controls
-                autoPlay
-                loop
-                playsInline
-                className="w-full aspect-video object-cover"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Stream Status</span>
-                <span className="font-bold text-emerald-700 font-mono-tech mt-0.5 block">ONLINE 100%</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Feed Mode</span>
+                <span className="font-bold text-[#15966B] font-mono-tech mt-0.5 block">SAMPLE CLIP</span>
               </div>
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Active Vehicles</span>
-                <span className="font-bold text-slate-900 font-mono-tech mt-0.5 block">{modalCamera.activeVehicles}</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Tracked Objects</span>
+                <span className="font-bold text-[#111820] font-mono-tech mt-0.5 block">
+                  {modalCamera.activeVehicles}
+                </span>
               </div>
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Allowed Direction</span>
-                <span className="font-bold text-slate-900 font-mono-tech mt-0.5 block">{modalCamera.allowedDirection}</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Allowed Flow</span>
+                <span className="font-bold text-[#111820] font-mono-tech mt-0.5 block">
+                  {modalCamera.allowedDirection}
+                </span>
               </div>
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Active Triggers</span>
-                <span className="font-bold text-rose-700 font-mono-tech mt-0.5 block">{modalCamera.activeEventsCount} Alerts</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Sample Alerts</span>
+                <span className="font-bold text-[#DC4545] font-mono-tech mt-0.5 block">
+                  {modalCamera.activeEventsCount}
+                </span>
               </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                onClick={() => setModalCamera(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-              >
-                Close View
-              </button>
-              <button
-                onClick={() => {
-                  setSpotlightCam(modalCamera);
-                  setViewMode("spotlight");
-                  setModalCamera(null);
-                }}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition"
-              >
-                Spotlight in Console
-              </button>
             </div>
           </div>
         </Modal>
       )}
 
-      {/* Incident Detail Drawer */}
       <IncidentDrawer
         incident={selectedIncident}
         isOpen={!!selectedIncident}

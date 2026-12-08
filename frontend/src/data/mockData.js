@@ -480,4 +480,60 @@ export const analyticsData = {
     { camera: "Cam 05", tracked: 390, events: 6 },
     { camera: "Cam 06", tracked: 190, events: 2 },
   ],
+  vehicleTypes: [
+    { type: "Passenger Cars", count: 142 },
+    { type: "Heavy Trucks", count: 38 },
+    { type: "Motorcycles", count: 24 },
+    { type: "Buses & Transit", count: 14 },
+  ],
 };
+
+export const CAMERA_VIDEO_MAP = {
+  "cam-01": "/videos/traffic_wrong_side.mp4",
+  "cam-02": "/videos/traffic_blockage.mp4",
+  "cam-03": "/videos/traffic_tracked.mp4",
+  "cam-04": "/videos/traffic_pothole.mp4",
+  "cam-05": "/videos/traffic_water_logging.mp4",
+  "cam-06": "/videos/traffic_speed.mp4",
+};
+
+export function getCameraVideoSrc(cameraId) {
+  return CAMERA_VIDEO_MAP[cameraId] || "/videos/traffic_wrong_side.mp4";
+}
+
+export function getIncidentVideoSrc(incident) {
+  if (!incident) return "/videos/traffic_wrong_side.mp4";
+  const text = `${incident.event || ""} ${incident.type || ""} ${incident.category || ""}`.toLowerCase();
+  if (text.includes("pothole") || text.includes("uneven")) return "/videos/traffic_pothole.mp4";
+  if (text.includes("water") || text.includes("flood")) return "/videos/traffic_water_logging.mp4";
+  if (text.includes("speed")) return "/videos/traffic_speed.mp4";
+  if (text.includes("block")) return "/videos/traffic_blockage.mp4";
+  return "/videos/traffic_wrong_side.mp4";
+}
+
+export const progressMilestones = [
+  {
+    phase: "Customer Discovery",
+    status: "18 Interviews Conducted",
+    badge: "Active",
+    tone: "emerald",
+    summary:
+      "Structured discovery interviews conducted across road-safety stakeholders to validate reactive response bottlenecks and corridor monitoring gaps.",
+  },
+  {
+    phase: "Product Development (MVP)",
+    status: "Concept & Technical Prototype",
+    badge: "In Progress",
+    tone: "blue",
+    summary:
+      "Core computer vision modules (YOLOv8 detection, ByteTrack tracking, wrong-side, blockage, and road-hazard prototypes) paired with an illustrative command-center interface.",
+  },
+  {
+    phase: "Field Deployment (Pilot)",
+    status: "Not Started",
+    badge: "Upcoming",
+    tone: "slate",
+    summary:
+      "Preparing technical architecture and partnership discussions for an initial real-world corridor or fleet evaluation pilot.",
+  },
+];

@@ -1,35 +1,43 @@
-import React from "react";
+import React, { useState, Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
-import CommandCenter from "./pages/CommandCenter";
-import LiveMonitoring from "./pages/LiveMonitoring";
-import Incidents from "./pages/Incidents";
-import RiskMap from "./pages/RiskMap";
-import Analytics from "./pages/Analytics";
+import LandingPage from "./pages/LandingPage";
 
-function Layout() {
+const CommandCenter = lazy(() => import("./pages/CommandCenter"));
+const LiveMonitoring = lazy(() => import("./pages/LiveMonitoring"));
+const Incidents = lazy(() => import("./pages/Incidents"));
+const RiskMap = lazy(() => import("./pages/RiskMap"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+
+function PageLoader() {
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#F8FAFC] text-slate-800 font-sans selection:bg-blue-600 selection:text-white">
-      {/* Persistent Sidebar Navigation */}
-      <Sidebar />
+    <div className="flex items-center justify-center py-24 text-xs font-mono-tech text-[#6B7280]">
+      Loading workspace module...
+    </div>
+  );
+}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-transparent">
-        {/* Top Header */}
-        <Header />
+function PlatformLayout({
+  children,
+  fullBleed = false,
+  selectedCorridorId,
+  onSelectCorridor,
+}) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-        {/* Scrollable Page Body */}
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8">
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<CommandCenter />} />
-            <Route path="/monitoring" element={<LiveMonitoring />} />
-            <Route path="/incidents" element={<Incidents />} />
-            <Route path="/risk-map" element={<RiskMap />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
+  return (
+    <div className="flex min-h-screen w-full bg-[#F7F8F7] text-[#111820] font-sans selection:bg-[#15966B] selection:text-white">
+      <Sidebar isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header
+          onToggleMobileNav={() => setMobileNavOpen(true)}
+          selectedCorridorId={selectedCorridorId}
+          onSelectCorridor={onSelectCorridor}
+        />
+        <main className={fullBleed ? "flex-1 flex flex-col min-h-0" : "flex-1 p-4 sm:p-6 lg:p-8"}>
+          <Suspense fallback={<PageLoader />}>{children}</Suspense>
         </main>
       </div>
     </div>
@@ -37,9 +45,77 @@ function Layout() {
 }
 
 export default function App() {
+  const [selectedCorridorId, setSelectedCorridorId] = useState("all");
+
   return (
     <BrowserRouter>
-      <Layout />
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route
+          path="/dashboard"
+          element={
+            <PlatformLayout
+              fullBleed
+              selectedCorridorId={selectedCorridorId}
+              onSelectCorridor={setSelectedCorridorId}
+            >
+              <CommandCenter
+                selectedCorridorId={selectedCorridorId}
+                onSelectCorridor={setSelectedCorridorId}
+              />
+            </PlatformLayout>
+          }
+        />
+        <Route
+          path="/risk-map"
+          element={
+            <PlatformLayout
+              fullBleed
+              selectedCorridorId={selectedCorridorId}
+              onSelectCorridor={setSelectedCorridorId}
+            >
+              <RiskMap
+                selectedCorridorId={selectedCorridorId}
+                onSelectCorridor={setSelectedCorridorId}
+              />
+            </PlatformLayout>
+          }
+        />
+        <Route
+          path="/monitoring"
+          element={
+            <PlatformLayout
+              selectedCorridorId={selectedCorridorId}
+              onSelectCorridor={setSelectedCorridorId}
+            >
+              <LiveMonitoring />
+            </PlatformLayout>
+          }
+        />
+        <Route
+          path="/incidents"
+          element={
+            <PlatformLayout
+              selectedCorridorId={selectedCorridorId}
+              onSelectCorridor={setSelectedCorridorId}
+            >
+              <Incidents />
+            </PlatformLayout>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <PlatformLayout
+              selectedCorridorId={selectedCorridorId}
+              onSelectCorridor={setSelectedCorridorId}
+            >
+              <Analytics />
+            </PlatformLayout>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </BrowserRouter>
   );
 }

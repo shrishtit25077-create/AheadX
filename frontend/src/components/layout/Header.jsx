@@ -1,8 +1,26 @@
 import React, { useState, useEffect } from "react";
-import { Shield, Radio, Bell, Search, Activity, Clock } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Bell, Menu, ArrowLeft, AlertTriangle, ShieldAlert, Info, MapPin } from "lucide-react";
+import { activeEventsFeed, riskMarkersData } from "../../data/mockData";
 
-export default function Header() {
+const ROUTE_TITLES = {
+  "/dashboard": "Command Center",
+  "/risk-map": "Spatial Risk Map",
+  "/monitoring": "CCTV Matrix",
+  "/incidents": "Incident Triage",
+  "/analytics": "Intelligence Reports",
+};
+
+export default function Header({
+  onToggleMobileNav,
+  selectedCorridorId = "all",
+  onSelectCorridor,
+}) {
   const [timeStr, setTimeStr] = useState("");
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  const workspaceTitle = ROUTE_TITLES[pathname] || "Command Center";
 
   useEffect(() => {
     const updateTime = () => {
@@ -12,86 +30,147 @@ export default function Header() {
           hour12: false,
           hour: "2-digit",
           minute: "2-digit",
-          second: "2-digit",
         }) + " IST"
       );
     };
     updateTime();
-    const timer = setInterval(updateTime, 1000);
+    const timer = setInterval(updateTime, 15000);
     return () => clearInterval(timer);
   }, []);
 
   return (
-    <header className="h-16 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 shrink-0 shadow-xs">
-      {/* Left: Brand Identity & Active Sector */}
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-base tracking-tight text-slate-900 font-sans">
-                AHEAD<span className="text-blue-600">X</span>
-              </span>
-              <span className="text-[10px] uppercase tracking-wider font-mono-tech px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 font-semibold">
-                TOC v1.4
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 font-medium hidden sm:block">
-              Road Safety & Traffic Intelligence Platform
-            </p>
-          </div>
-        </div>
+    <header className="h-14 bg-white border-b border-[#E8EBEA] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shrink-0">
+      {/* Left: Mobile Trigger + Workspace Title + Corridor Selector + Prototype Indicator */}
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        {onToggleMobileNav && (
+          <button
+            type="button"
+            onClick={onToggleMobileNav}
+            aria-label="Open navigation menu"
+            className="lg:hidden p-1.5 -ml-1 rounded-md text-[#6B7280] hover:text-[#111820] hover:bg-[#F7F8F7]"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
 
-        <div className="h-6 w-px bg-slate-200 hidden md:block" />
+        <span className="lg:hidden text-sm font-extrabold tracking-tight text-[#111820] font-display shrink-0">
+          AHEADX<span className="text-[#15966B]">.</span>
+        </span>
+        <h1 className="hidden lg:block text-base font-bold text-[#111820] truncate font-display">
+          {workspaceTitle}
+        </h1>
 
-        {/* Corridor breadcrumb */}
-        <div className="hidden md:flex items-center gap-2 text-xs text-slate-600 bg-slate-50/80 border border-slate-200/80 px-3 py-1.5 rounded-lg">
-          <Radio className="w-3.5 h-3.5 text-blue-600 animate-pulse" />
-          <span className="font-medium text-slate-700">NH-48 National Corridor</span>
-          <span className="text-slate-400">·</span>
-          <span className="font-mono-tech text-slate-500 text-[11px]">Chainage 34+200</span>
-        </div>
+        <div className="h-4 w-px bg-[#E8EBEA] hidden sm:block" />
+
+        {/* Corridor Selector */}
+        {onSelectCorridor && (
+          <div className="hidden md:flex items-center gap-1.5 text-xs">
+            <MapPin className="w-3.5 h-3.5 text-[#15966B] shrink-0" />
+            <label htmlFor="header-corridor-select" className="sr-only">
+              Select corridor zone
+            </label>
+            <select
+              id="header-corridor-select"
+              value={selectedCorridorId}
+              onChange={(e) => onSelectCorridor(e.target.value)}
+              className="bg-[#F7F8F7] border border-[#E8EBEA] rounded-md px-2.5 py-1 text-xs font-medium text-[#111820] focus:outline-none focus:border-[#15966B]"
+            >
+              <option value="all">All Sample Sectors (6)</option>
+              {riskMarkersData.map((zone) => (
+                <option key={zone.id} value={zone.id}>
+                  {zone.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono-tech font-medium px-2 py-0.5 rounded bg-[#15966B]/10 text-[#15966B]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#15966B]" />
+          Illustrative Prototype
+        </span>
       </div>
 
-      {/* Right: Operational Status, Search, Clock & Profile */}
-      <div className="flex items-center gap-3 sm:gap-4">
-        {/* Live Status Pill */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-xs">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span className="hidden sm:inline">Optical Engine:</span>
-          <span>Online</span>
+      {/* Right: Clock, Notifications, Overview Link */}
+      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+        <span className="hidden lg:inline text-xs font-mono-tech text-[#6B7280]">
+          {timeStr || "16:42 IST"}
+        </span>
+
+        {/* Notifications */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setAlertsOpen((prev) => !prev)}
+            aria-label="Toggle alert notifications"
+            aria-expanded={alertsOpen}
+            className="relative p-2 rounded-md text-[#6B7280] hover:text-[#111820] hover:bg-[#F7F8F7] transition-colors"
+          >
+            <Bell className="w-4 h-4" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#DC4545]" />
+          </button>
+
+          {alertsOpen && (
+            <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E8EBEA] rounded-lg shadow-lg p-3 z-50">
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#E8EBEA]">
+                <span className="text-xs font-semibold text-[#111820]">Sample Alert Queue</span>
+                <span className="text-[10px] font-mono-tech text-[#6B7280]">
+                  {activeEventsFeed.length} events
+                </span>
+              </div>
+              <div className="space-y-1 max-h-64 overflow-y-auto">
+                {activeEventsFeed.slice(0, 5).map((evt) => {
+                  const isHigh = evt.severity === "High";
+                  const isMed = evt.severity === "Medium";
+                  return (
+                    <Link
+                      key={evt.id}
+                      to="/incidents"
+                      onClick={() => setAlertsOpen(false)}
+                      className="flex items-start gap-2.5 p-2 rounded-md hover:bg-[#F7F8F7] transition-colors"
+                    >
+                      {isHigh ? (
+                        <ShieldAlert className="w-3.5 h-3.5 text-[#DC4545] shrink-0 mt-0.5" />
+                      ) : isMed ? (
+                        <AlertTriangle className="w-3.5 h-3.5 text-[#E5A13B] shrink-0 mt-0.5" />
+                      ) : (
+                        <Info className="w-3.5 h-3.5 text-[#2563EB] shrink-0 mt-0.5" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#111820] truncate">
+                            {evt.type}
+                          </span>
+                          <span className="text-[10px] font-mono-tech text-[#6B7280] shrink-0">
+                            {evt.time.slice(0, 5)}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#6B7280] truncate">
+                          {evt.camera} · {evt.location}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+              <Link
+                to="/incidents"
+                onClick={() => setAlertsOpen(false)}
+                className="mt-2 pt-2 border-t border-[#E8EBEA] block text-center text-xs font-semibold text-[#15966B] hover:underline"
+              >
+                Open Incident Triage →
+              </Link>
+            </div>
+          )}
         </div>
 
-        {/* Live Clock */}
-        <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-mono-tech font-medium">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
-          <span>{timeStr || "16:42:00 IST"}</span>
-        </div>
-
-        {/* Notifications Icon with active badge */}
-        <button 
-          title="Active safety alerts"
-          className="relative p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
+        <Link
+          to="/"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-[#111820] bg-[#F7F8F7] hover:bg-[#E8EBEA]/60 border border-[#E8EBEA] transition-colors"
         >
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
-        </button>
-
-        {/* Operator Profile */}
-        <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-800 to-slate-950 text-white font-semibold text-xs flex items-center justify-center ring-2 ring-blue-500/20">
-            OP
-          </div>
-          <div className="hidden xl:block text-left">
-            <div className="text-xs font-semibold text-slate-900 leading-none">Command Desk 1</div>
-            <div className="text-[10px] text-slate-400 mt-0.5 font-medium">Supervisor Active</div>
-          </div>
-        </div>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Overview</span>
+        </Link>
       </div>
     </header>
   );

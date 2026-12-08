@@ -1,18 +1,28 @@
 import React, { useState } from "react";
 import CameraCard from "../components/video/CameraCard";
+import VideoPanel from "../components/video/VideoPanel";
 import Modal from "../components/common/Modal";
-import { camerasData } from "../data/mockData";
-import { Video, ShieldAlert, Search, Filter, Radio, Sliders } from "lucide-react";
+import VideoFeedBox from "../components/video/VideoFeedBox";
+import IncidentDrawer from "../components/events/IncidentDrawer";
+import { camerasData, allIncidents, getCameraVideoSrc } from "../data/mockData";
+import { Search, ArrowLeft } from "lucide-react";
 
 export default function LiveMonitoring() {
   const [selectedCamera, setSelectedCamera] = useState(null);
+  const [spotlightCam, setSpotlightCam] = useState(null);
+  const [reviewIncident, setReviewIncident] = useState(null);
   const [filterMode, setFilterMode] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
+  const isHighwaySector = (cam) =>
+    cam.label.toLowerCase().includes("highway") ||
+    cam.label.toLowerCase().includes("overpass") ||
+    cam.label.toLowerCase().includes("expressway");
+
   const filteredCameras = camerasData.filter((cam) => {
     if (filterMode === "alerts" && cam.activeEventsCount === 0) return false;
-    if (filterMode === "highway" && !cam.label.toLowerCase().includes("highway") && !cam.label.toLowerCase().includes("overpass")) return false;
-    
+    if (filterMode === "highway" && !isHighwaySector(cam)) return false;
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchName = cam.name.toLowerCase().includes(q);
@@ -23,130 +33,184 @@ export default function LiveMonitoring() {
     return true;
   });
 
+  const filterTabs = [
+    { id: "all", label: "All Cameras", count: camerasData.length },
+    {
+      id: "alerts",
+      label: "With Alerts",
+      count: camerasData.filter((c) => c.activeEventsCount > 0).length,
+    },
+    {
+      id: "highway",
+      label: "Highway Sector",
+      count: camerasData.filter(isHighwaySector).length,
+    },
+  ];
+
+  const handleReviewCamera = (cam) => {
+    const match =
+      allIncidents.find((inc) => inc.camera.toLowerCase() === cam.name.toLowerCase()) ||
+      allIncidents[0];
+    setReviewIncident(match);
+  };
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Executive Page Header */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {/* Clean Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#E8EBEA]">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-soft-pulse"></span>
-            <span className="text-xs font-bold font-mono-tech uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80">
-              Corridor Optical Network
-            </span>
-            <span className="text-xs text-slate-400 font-mono-tech">· 6 Active Ingestion Channels</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight font-sans">
-            CCTV Surveillance Matrix & Optical Ingestion
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Real-time multi-angle optical feeds with automated spatial trajectory tracking
+          <h2 className="text-xl font-bold text-[#111820] tracking-tight">
+            CCTV Monitoring Matrix
+          </h2>
+          <p className="text-xs text-[#6B7280] mt-1">
+            Illustrative computer vision sample clips across wrong-side trajectory, blockage, surface hazards, and optical speed.
           </p>
         </div>
 
-        {/* Search & Quick Filters */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-wrap items-center gap-2.5">
+          {spotlightCam && (
+            <button
+              type="button"
+              onClick={() => setSpotlightCam(null)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E8EBEA] bg-white text-xs font-semibold text-[#111820] hover:bg-[#F7F8F7]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>All Cameras</span>
+            </button>
+          )}
+
+          <div className="relative flex-1 sm:flex-initial min-w-[200px]">
+            <Search className="w-3.5 h-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Filter camera or sector..."
+              aria-label="Filter cameras"
+              placeholder="Search camera or sector..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-2xs"
+              className="w-full pl-9 pr-3 py-1.5 rounded-md border border-[#E8EBEA] bg-white text-xs text-[#111820] placeholder-[#6B7280] focus:outline-none focus:border-[#15966B]"
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200 text-xs">
-            {[
-              { id: "all", label: "All Cameras", count: camerasData.length },
-              { id: "alerts", label: "Active Alerts", count: camerasData.filter(c => c.activeEventsCount > 0).length },
-              { id: "highway", label: "Highway Sector", count: 3 },
-            ].map((tab) => (
+          <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-[#E8EBEA] text-xs">
+            {filterTabs.map((tab) => (
               <button
+                type="button"
                 key={tab.id}
                 onClick={() => setFilterMode(tab.id)}
-                className={`px-3 py-1.5 rounded-lg transition font-medium ${
+                className={`px-2.5 py-1 rounded transition font-medium whitespace-nowrap ${
                   filterMode === tab.id
-                    ? "bg-white text-slate-900 font-semibold shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#15966B] text-white"
+                    : "text-[#6B7280] hover:text-[#111820]"
                 }`}
               >
-                <span>{tab.label}</span>
-                <span className="ml-1.5 font-mono-tech text-[10px] text-slate-400">({tab.count})</span>
+                {tab.label} ({tab.count})
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      {/* 6-Up Camera Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredCameras.map((camera) => (
-          <CameraCard
-            key={camera.id}
-            camera={camera}
-            onClick={() => setSelectedCamera(camera)}
+      {/* Spotlight or 2-Column Adaptive Grid */}
+      {spotlightCam ? (
+        <div className="space-y-4">
+          <VideoPanel
+            cameraName={spotlightCam.name}
+            location={spotlightCam.location}
+            activeVehicles={spotlightCam.activeVehicles}
+            fps={spotlightCam.fps}
+            resolution={spotlightCam.resolution}
+            videoSrc={getCameraVideoSrc(spotlightCam.id)}
+            alertBadge={spotlightCam.latestEvent}
           />
-        ))}
-      </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {camerasData.map((cam) => (
+              <button
+                type="button"
+                key={cam.id}
+                onClick={() => setSpotlightCam(cam)}
+                className={`p-2.5 rounded-md border text-left transition ${
+                  spotlightCam.id === cam.id
+                    ? "bg-[#15966B]/10 border-[#15966B] text-[#111820]"
+                    : "bg-white border-[#E8EBEA] text-[#6B7280] hover:text-[#111820]"
+                }`}
+              >
+                <div className="text-[11px] font-mono-tech font-bold">{cam.id.toUpperCase()}</div>
+                <div className="text-xs truncate">{cam.label}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : filteredCameras.length === 0 ? (
+        <div className="bg-white border border-[#E8EBEA] rounded-md p-12 text-center text-sm text-[#6B7280]">
+          No sample camera channels match your search or filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {filteredCameras.map((camera) => (
+            <CameraCard
+              key={camera.id}
+              camera={camera}
+              onClick={() => setSelectedCamera(camera)}
+              onSpotlight={() => setSpotlightCam(camera)}
+              onReview={() => handleReviewCamera(camera)}
+            />
+          ))}
+        </div>
+      )}
 
-      {/* Camera Inspection Modal */}
+      {/* Fullscreen Modal */}
       {selectedCamera && (
         <Modal
           isOpen={!!selectedCamera}
           onClose={() => setSelectedCamera(null)}
-          title={`${selectedCamera.name} — ${selectedCamera.label}`}
-          subtitle={`${selectedCamera.location} · Resolution ${selectedCamera.resolution} · ${selectedCamera.fps} FPS`}
+          title={`${selectedCamera.id.toUpperCase()} — ${selectedCamera.label}`}
+          subtitle={`${selectedCamera.location} · ${selectedCamera.resolution} · ${selectedCamera.fps} FPS`}
         >
-          <div className="space-y-5">
-            <div className="relative aspect-video w-full bg-slate-950 rounded-xl overflow-hidden border border-slate-200 shadow-md flex items-center justify-center">
-              <video
-                src={
-                  selectedCamera.id === "cam-02"
-                    ? "/videos/traffic_blockage.mp4"
-                    : selectedCamera.id === "cam-03"
-                    ? "/videos/traffic_tracked.mp4"
-                    : selectedCamera.id === "cam-04"
-                    ? "/videos/traffic_pothole.mp4"
-                    : selectedCamera.id === "cam-05"
-                    ? "/videos/traffic_water_logging.mp4"
-                    : selectedCamera.id === "cam-06"
-                    ? "/videos/traffic_speed.mp4"
-                    : "/videos/traffic_wrong_side.mp4"
-                }
+          <div className="space-y-4">
+            <div className="relative aspect-video w-full bg-[#101820] rounded-md overflow-hidden border border-[#E8EBEA] flex items-center justify-center">
+              <VideoFeedBox
+                src={getCameraVideoSrc(selectedCamera.id)}
+                label={`${selectedCamera.name} — ${selectedCamera.label}`}
+                streamType={selectedCamera.streamType}
+                allowedDirection={selectedCamera.allowedDirection}
+                activeVehicles={selectedCamera.activeVehicles}
                 controls
-                autoPlay
-                loop
-                playsInline
-                className="w-full h-full object-cover"
               />
-
-              <div className="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-md text-white text-[11px] font-mono-tech px-2.5 py-1 rounded-lg border border-white/10">
-                {selectedCamera.fps} FPS · LIVE INGESTION
-              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Stream Status</span>
-                <span className="font-bold text-emerald-700 font-mono-tech mt-0.5 block">ONLINE</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Feed Mode</span>
+                <span className="font-bold text-[#15966B] font-mono-tech mt-0.5 block">SAMPLE CLIP</span>
               </div>
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Active Vehicles</span>
-                <span className="font-bold text-slate-900 font-mono-tech mt-0.5 block">{selectedCamera.activeVehicles}</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Tracked Objects</span>
+                <span className="font-bold text-[#111820] font-mono-tech mt-0.5 block">
+                  {selectedCamera.activeVehicles}
+                </span>
               </div>
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Allowed Direction</span>
-                <span className="font-bold text-slate-900 font-mono-tech mt-0.5 block">{selectedCamera.allowedDirection}</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Allowed Flow</span>
+                <span className="font-bold text-[#111820] font-mono-tech mt-0.5 block">
+                  {selectedCamera.allowedDirection}
+                </span>
               </div>
-              <div className="glass-panel p-3 rounded-xl border border-slate-200">
-                <span className="text-slate-400 block text-[11px]">Active Triggers</span>
-                <span className="font-bold text-rose-700 font-mono-tech mt-0.5 block">{selectedCamera.activeEventsCount} Alerts</span>
+              <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[11px]">Sample Alerts</span>
+                <span className="font-bold text-[#DC4545] font-mono-tech mt-0.5 block">
+                  {selectedCamera.activeEventsCount}
+                </span>
               </div>
             </div>
           </div>
         </Modal>
       )}
+
+      <IncidentDrawer
+        incident={reviewIncident}
+        isOpen={!!reviewIncident}
+        onClose={() => setReviewIncident(null)}
+      />
     </div>
   );
 }

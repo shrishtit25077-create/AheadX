@@ -11,76 +11,90 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import { analyticsData } from "../data/mockData";
-import { TrendingUp, BarChart3, FileText, Download, Activity, Calendar, ShieldCheck } from "lucide-react";
+import { analyticsData, systemMeta } from "../data/mockData";
+import { Download } from "lucide-react";
+
+function CustomTooltip({ active, payload, label }) {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white border border-[#E8EBEA] p-3 rounded-md shadow-md text-xs font-sans">
+        <p className="text-[#111820] font-bold mb-1.5 font-mono-tech">{label}</p>
+        <div className="space-y-1">
+          {payload.map((entry, index) => (
+            <div key={`item-${index}`} className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5 text-[#6B7280]">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: entry.color || entry.fill }}
+                />
+                <span>{entry.name}:</span>
+              </span>
+              <span className="font-bold font-mono-tech text-[#111820]">{entry.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
 
 export default function Analytics() {
   const [timeRange, setTimeRange] = useState("24h");
+  const { summaryMetrics } = systemMeta;
 
-  // Modern frosted glass tooltip
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 p-3 rounded-xl shadow-xl text-xs font-sans">
-          <p className="text-slate-900 font-bold mb-1.5 font-mono-tech">{label}</p>
-          <div className="space-y-1">
-            {payload.map((entry, index) => (
-              <div key={`item-${index}`} className="flex items-center justify-between gap-4">
-                <span className="flex items-center gap-1.5 text-slate-600">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || entry.fill }}></span>
-                  <span>{entry.name}:</span>
-                </span>
-                <span className="font-bold font-mono-tech text-slate-900">{entry.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-    return null;
+  const multiplier = timeRange === "7d" ? 7 : timeRange === "30d" ? 30 : 1;
+  const trendData = analyticsData.eventTrends.map((d) => ({
+    ...d,
+    total: d.total * multiplier,
+    wrongSide: d.wrongSide * multiplier,
+    blockage: d.blockage * multiplier,
+  }));
+
+  const handleDownloadReport = () => {
+    const payload = {
+      generatedAt: new Date().toISOString(),
+      disclaimer: "Illustrative prototype sample analytics from AheadX.",
+      horizon: timeRange,
+      eventTrends: trendData,
+      eventsByType: analyticsData.eventsByType,
+      cameraActivity: analyticsData.cameraActivity,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `aheadx-sample-analytics-${timeRange}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
-  // Operations report table dataset
-  const reportRows = [
-    { date: "2026-10-02", location: "Sector 4 Main Carriageway (Chainage 34+200)", eventType: "Possible Wrong-Side", count: 2, status: "Under Review" },
-    { date: "2026-10-02", location: "North Overpass Approach & Slip Road", eventType: "Possible Blockage", count: 1, status: "Investigated" },
-    { date: "2026-10-02", location: "Interchange Exit 7 Ramp", eventType: "Slow Congestion Queue", count: 3, status: "Normalised" },
-    { date: "2026-10-01", location: "Sector 4 Main Carriageway", eventType: "Possible Wrong-Side", count: 1, status: "Resolved" },
-    { date: "2026-10-01", location: "Toll Plaza Inbound Gates 1-6", eventType: "Shoulder Obstruction", count: 2, status: "Cleared" },
-    { date: "2026-09-30", location: "Mid-Block Open Section (Chainage 42+800)", eventType: "Stationary Vehicle", count: 1, status: "Cleared" },
-  ];
-
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-16">
-      {/* Executive Header */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E8EBEA]">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
-            <span className="text-xs font-bold font-mono-tech uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/80">
-              Operations Intelligence & Safety Trends
-            </span>
-            <span className="text-xs text-slate-400 font-mono-tech">· 30-Day Aggregation</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight font-sans">
-            Corridor Analytics & Intelligence Reports
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Statistical flow analysis, violation frequency curves, and vehicle density telemetry
+          <h2 className="text-xl font-bold text-[#111820] tracking-tight">
+            Intelligence Reports
+          </h2>
+          <p className="text-xs text-[#6B7280] mt-1">
+            Illustrative traffic trends, risk distribution, and corridor sector metrics.
           </p>
         </div>
 
-        {/* Time Filter & Export */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-[#E8EBEA] text-xs">
             {["24h", "7d", "30d"].map((range) => (
               <button
+                type="button"
                 key={range}
                 onClick={() => setTimeRange(range)}
-                className={`px-3.5 py-1.5 rounded-lg transition uppercase font-semibold ${
+                className={`px-3 py-1 rounded transition uppercase font-semibold ${
                   timeRange === range
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#15966B] text-white"
+                    : "text-[#6B7280] hover:text-[#111820]"
                 }`}
               >
                 {range}
@@ -89,127 +103,145 @@ export default function Analytics() {
           </div>
 
           <button
-            onClick={() => alert("Safety audit report exported successfully.")}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-2xs transition"
+            type="button"
+            onClick={handleDownloadReport}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#E8EBEA] text-[#111820] hover:bg-[#F7F8F7] text-xs font-semibold transition"
           >
-            <Download className="w-3.5 h-3.5 text-slate-500" />
-            <span>Export PDF Audit</span>
+            <Download className="w-3.5 h-3.5 text-[#6B7280]" />
+            <span>Export JSON</span>
           </button>
         </div>
       </div>
 
-      {/* Primary Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Hourly Incident Frequency Trend */}
-        <div className="glass-panel p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between">
-          <div className="mb-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
-                Hourly Incident & Violation Distribution
+      {/* Clean Large Typography KPI Bar (Divided by fine hairlines) */}
+      <div className="bg-white border border-[#E8EBEA] rounded-md grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E8EBEA]">
+        <div className="p-5">
+          <div className="text-3xl font-bold font-mono-tech text-[#111820]">
+            {summaryMetrics.vehiclesMonitored}
+          </div>
+          <div className="text-xs text-[#6B7280] mt-1">Tracked objects (sample)</div>
+        </div>
+        <div className="p-5">
+          <div className="text-3xl font-bold font-mono-tech text-[#DC4545]">
+            {summaryMetrics.activeEvents}
+          </div>
+          <div className="text-xs text-[#6B7280] mt-1">Flagged risk events</div>
+        </div>
+        <div className="p-5">
+          <div className="text-3xl font-bold font-mono-tech text-[#111820]">
+            {summaryMetrics.highRiskIncidents}
+          </div>
+          <div className="text-xs text-[#6B7280] mt-1">Priority triage items</div>
+        </div>
+        <div className="p-5">
+          <div className="text-3xl font-bold font-mono-tech text-[#15966B]">
+            {summaryMetrics.camerasOnline}/{summaryMetrics.totalCameras}
+          </div>
+          <div className="text-xs text-[#6B7280] mt-1">Sample channels active</div>
+        </div>
+      </div>
+
+      {/* Focused Charts (2-up + 1 wide) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Traffic & Risk Trends */}
+        <div className="bg-white border border-[#E8EBEA] rounded-md p-5">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E8EBEA]">
+            <div>
+              <h3 className="text-sm font-bold text-[#111820]">
+                Traffic &amp; Risk Trends ({timeRange.toUpperCase()})
               </h3>
-              <span className="text-xs font-mono-tech text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md font-semibold">
-                PEAK: 16:00
-              </span>
+              <p className="text-xs text-[#6B7280]">Illustrative hourly occurrence curve</p>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Wrong-side driving and stationary blockage occurrences by time of day
-            </p>
+            <span className="text-[11px] font-mono-tech text-[#6B7280]">Sample</span>
           </div>
 
-          <div className="h-72 w-full">
+          <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={analyticsData.hourlyTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="colorIncidents" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563EB" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#2563EB" stopOpacity={0.0} />
-                  </linearGradient>
-                  <linearGradient id="colorWrongSide" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#EF4444" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#EF4444" stopOpacity={0.0} />
+                  <linearGradient id="trendGreen" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#15966B" stopOpacity={0.22} />
+                    <stop offset="95%" stopColor="#15966B" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                <XAxis dataKey="hour" stroke="#94A3B8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8EBEA" vertical={false} />
+                <XAxis dataKey="hour" stroke="#6B7280" fontSize={11} tickLine={false} />
+                <YAxis stroke="#6B7280" fontSize={11} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: "11px", paddingTop: "12px" }} />
-                <Area type="monotone" dataKey="totalEvents" name="Total Events" stroke="#2563EB" strokeWidth={2.5} fillOpacity={1} fill="url(#colorIncidents)" />
-                <Area type="monotone" dataKey="wrongSide" name="Wrong-Side Alerts" stroke="#EF4444" strokeWidth={2.5} fillOpacity={1} fill="url(#colorWrongSide)" />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  name="Total Sample Events"
+                  stroke="#15966B"
+                  strokeWidth={2}
+                  fillOpacity={1}
+                  fill="url(#trendGreen)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="wrongSide"
+                  name="Wrong-Side Events"
+                  stroke="#DC4545"
+                  strokeWidth={2}
+                  fillOpacity={0}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Vehicle Classification Distribution */}
-        <div className="glass-panel p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between">
-          <div className="mb-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
-                Corridor Vehicle Classification & Modal Share
+        {/* Risk Category Distribution */}
+        <div className="bg-white border border-[#E8EBEA] rounded-md p-5">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E8EBEA]">
+            <div>
+              <h3 className="text-sm font-bold text-[#111820]">
+                Risk Category Distribution
               </h3>
-              <span className="text-xs font-mono-tech text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md font-semibold">
-                YOLOv8 DETECTIONS
-              </span>
+              <p className="text-xs text-[#6B7280]">Sample breakdown across detection types</p>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Breakdown of tracked vehicle types across all monitored camera sectors
-            </p>
+            <span className="text-[11px] font-mono-tech text-[#6B7280]">Sample</span>
           </div>
 
-          <div className="h-72 w-full">
+          <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analyticsData.vehicleTypes} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                <XAxis dataKey="type" stroke="#94A3B8" fontSize={11} tickLine={false} />
-                <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} />
+              <BarChart data={analyticsData.eventsByType} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E8EBEA" vertical={false} />
+                <XAxis dataKey="name" stroke="#6B7280" fontSize={11} tickLine={false} />
+                <YAxis stroke="#6B7280" fontSize={11} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: "11px", paddingTop: "12px" }} />
-                <Bar dataKey="count" name="Vehicle Count" fill="#3B82F6" radius={[6, 6, 0, 0]} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
+                <Bar dataKey="count" name="Sample Count" fill="#2563EB" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      {/* Corridor Operations Historical Audit Table */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-slate-900">
-            Corridor Operations Historical Audit Log
-          </h3>
-          <span className="text-xs font-mono-tech text-slate-500">
-            6 Recent Multi-Sector Logs
-          </span>
+      {/* Location-Based Corridor Activity */}
+      <div className="bg-white border border-[#E8EBEA] rounded-md p-5">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E8EBEA]">
+          <div>
+            <h3 className="text-sm font-bold text-[#111820]">
+              Camera Sector Activity (Illustrative)
+            </h3>
+            <p className="text-xs text-[#6B7280]">Sample tracked vehicles and flagged events per channel</p>
+          </div>
+          <span className="text-[11px] font-mono-tech text-[#6B7280]">6 Channels</span>
         </div>
 
-        <div className="glass-panel rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 font-semibold uppercase tracking-wider font-mono-tech text-[11px]">
-              <tr>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4">Corridor Sector</th>
-                <th className="py-3 px-4">Event Classification</th>
-                <th className="py-3 px-4">Occurrence Count</th>
-                <th className="py-3 px-4">Resolution Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700 bg-white/70">
-              {reportRows.map((row, i) => (
-                <tr key={i} className="hover:bg-slate-50 transition">
-                  <td className="py-3 px-4 font-mono-tech font-medium text-slate-900">{row.date}</td>
-                  <td className="py-3 px-4 text-slate-600">{row.location}</td>
-                  <td className="py-3 px-4 font-semibold text-slate-800">{row.eventType}</td>
-                  <td className="py-3 px-4 font-mono-tech font-bold text-slate-900">{row.count}</td>
-                  <td className="py-3 px-4">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      {row.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="h-60 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={analyticsData.cameraActivity} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E8EBEA" vertical={false} />
+              <XAxis dataKey="camera" stroke="#6B7280" fontSize={11} tickLine={false} />
+              <YAxis stroke="#6B7280" fontSize={11} tickLine={false} />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend iconType="circle" wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }} />
+              <Bar dataKey="tracked" name="Tracked Vehicles" fill="#111820" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="events" name="Sample Events" fill="#DC4545" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
     </div>

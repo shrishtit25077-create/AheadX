@@ -1,67 +1,83 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
-/* Ultra-Premium Modern Light Executive Design System */
+/* AheadX Mobility Intelligence Design System */
 :root {
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Manrope', 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  
-  --bg-main: #F8FAFC;
-  --bg-card: rgba(255, 255, 255, 0.88);
-  --border-card: rgba(226, 232, 240, 0.8);
-  
-  --primary-blue: #2563EB;
-  --primary-indigo: #4F46E5;
-  --accent-cyan: #0EA5E9;
-  
-  --status-emerald: #10B981;
-  --status-amber: #F59E0B;
-  --status-rose: #EF4444;
+
+  --bg-page: #F7F8F7;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #E8EBEA;
+
+  --text-primary: #111820;
+  --text-secondary: #6B7280;
+
+  --accent-primary: #15966B;
+  --accent-secondary: #2563EB;
+  --map-bg: #101820;
+  --dark-panel: #17232D;
+
+  --status-critical: #DC4545;
+  --status-warning: #E5A13B;
+  --status-safe: #15966B;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  background-color: #F8FAFC;
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(224, 231, 255, 0.4) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(224, 242, 254, 0.4) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.5) 0px, transparent 50%);
-  background-attachment: fixed;
-  color: #1E293B;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Monospace technical formatting for numbers, coordinates, IDs */
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
 .font-mono-tech {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
-/* Glassmorphism executive utility */
+.surface-card,
 .glass-panel {
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+  background: #FFFFFF;
+  border: 1px solid #E8EBEA;
+  box-shadow: 0 1px 2px rgba(17, 24, 32, 0.03);
 }
 
 .glass-panel-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .glass-panel-hover:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(203, 213, 225, 0.95);
-  box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.03);
-  transform: translateY(-1.5px);
+  border-color: #D1D9D6;
+  box-shadow: 0 6px 16px -6px rgba(17, 24, 32, 0.08);
 }
 
-/* Modern clean scrollbar */
+.bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(232, 235, 234, 0.8) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(232, 235, 234, 0.8) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-grid-navy {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -80,64 +96,103 @@ body {
   background: #94A3B8;
 }
 
-/* Radar & Pulse Animations */
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-dash-flow {
+  animation: dashFlow 1.8s linear infinite;
+}
+
 @keyframes softPulse {
   0%, 100% {
     opacity: 1;
-    transform: scale(1);
   }
   50% {
-    opacity: 0.5;
-    transform: scale(1.15);
+    opacity: 0.45;
   }
 }
 
 .animate-soft-pulse {
-  animation: softPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: softPulse 2.4s ease-in-out infinite;
 }
 
-@keyframes rippleEffect {
-  0% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
-  70% {
-    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.animate-ripple-danger {
-  animation: rippleEffect 2s infinite;
+.animate-fade-up {
+  animation: fadeUp 0.3s ease-out both;
 }
 
-/* Leaflet Light Executive Customization */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Dark Urban Map Styling */
 .leaflet-container {
-  background-color: #F1F5F9 !important;
+  background-color: #101820 !important;
   font-family: inherit !important;
   width: 100%;
   height: 100%;
   z-index: 10;
-  border-radius: 1rem;
+}
+
+.aheadx-dark-map-tiles {
+  filter: invert(92%) hue-rotate(180deg) brightness(94%) contrast(92%) saturate(42%);
 }
 
 .leaflet-popup-content-wrapper {
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(12px) !important;
-  color: #0F172A !important;
-  border: 1px solid rgba(226, 232, 240, 0.9) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05) !important;
+  background: #17232D !important;
+  color: #F7F8F7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.45) !important;
   padding: 0 !important;
 }
 
 .leaflet-popup-content {
-  margin: 14px 16px !important;
-  line-height: 1.4 !important;
+  margin: 12px 14px !important;
+  line-height: 1.45 !important;
 }
 
 .leaflet-popup-tip {
-  background: #ffffff !important;
-  border: 1px solid rgba(226, 232, 240, 0.9) !important;
+  background: #17232D !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(16, 24, 32, 0.78) !important;
+  color: #9CA3AF !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #D1D5DB !important;
+}
+
+.leaflet-bar a {
+  background-color: #FFFFFF !important;
+  color: #111820 !important;
+  border-bottom: 1px solid #E8EBEA !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: #F7F8F7 !important;
 }

@@ -1,221 +1,202 @@
 import React, { useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import L from "leaflet";
-import { riskMarkersData, camerasData } from "../data/mockData";
-import { MapPin, ShieldAlert, AlertTriangle, Eye, ArrowUpRight, Compass } from "lucide-react";
+import { Eye, Layers, MapPin } from "lucide-react";
+import UrbanRiskMap from "../components/map/UrbanRiskMap";
 import Modal from "../components/common/Modal";
+import VideoFeedBox from "../components/video/VideoFeedBox";
+import { riskMarkersData, camerasData, getCameraVideoSrc } from "../data/mockData";
 
-// Modern glowing circular pin icons for executive light map
-const createExecutiveMarker = (riskColor) => {
-  const colorMap = {
-    red: {
-      fill: "#EF4444",
-      ring: "rgba(239, 68, 68, 0.25)",
-      border: "#FFFFFF",
-    },
-    yellow: {
-      fill: "#F59E0B",
-      ring: "rgba(245, 158, 11, 0.25)",
-      border: "#FFFFFF",
-    },
-    green: {
-      fill: "#10B981",
-      ring: "rgba(16, 185, 129, 0.25)",
-      border: "#FFFFFF",
-    },
-  };
-
-  const scheme = colorMap[riskColor] || colorMap.green;
-
-  return L.divIcon({
-    className: "executive-leaflet-marker",
-    html: `
-      <div style="
-        position: relative;
-        width: 22px;
-        height: 22px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      ">
-        <div style="
-          position: absolute;
-          width: 22px;
-          height: 22px;
-          border-radius: 50%;
-          background-color: ${scheme.ring};
-          animation: ${riskColor === 'red' ? 'rippleEffect 2s infinite' : 'none'};
-        "></div>
-        <div style="
-          width: 12px;
-          height: 12px;
-          border-radius: 50%;
-          background-color: ${scheme.fill};
-          border: 2px solid ${scheme.border};
-          box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-        "></div>
-      </div>
-    `,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-    popupAnchor: [0, -12],
+export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }) {
+  const [riskFilter, setRiskFilter] = useState("all");
+  const [layers, setLayers] = useState({
+    network: true,
+    heatmap: true,
+    cameras: true,
+    vehicles: true,
   });
-};
-
-export default function RiskMap() {
-  const [selectedZone, setSelectedZone] = useState(riskMarkersData[0]);
   const [inspectedCam, setInspectedCam] = useState(null);
 
-  // Center around NH-48 Corridor (28.46° N, 77.06° E)
-  const mapCenter = [28.4600, 77.0600];
+  const selectedZone =
+    riskMarkersData.find((z) => z.id === selectedCorridorId) || riskMarkersData[0];
+
+  const focusCoords =
+    selectedCorridorId !== "all"
+      ? riskMarkersData.find((z) => z.id === selectedCorridorId)?.coordinates || null
+      : null;
+
+  const visibleMarkers = riskMarkersData.filter((m) => {
+    if (riskFilter === "all") return true;
+    return m.riskColor === riskFilter;
+  });
+
+  const openCameraByName = (cameraName) => {
+    const cam =
+      camerasData.find((c) => c.name.toLowerCase() === (cameraName || "").toLowerCase()) ||
+      camerasData[0];
+    setInspectedCam(cam);
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Executive Header */}
-      <div className="glass-panel p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
-            <span className="text-xs font-bold font-mono-tech uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/80">
-              GIS Spatial Intelligence
-            </span>
-            <span className="text-xs text-slate-400 font-mono-tech">· 8 Corridor Checkpoints</span>
+    <div className="flex-1 flex flex-col min-h-0 bg-[#F7F8F7]">
+      {/* Large Dark Urban Map Workspace */}
+      <div className="relative flex-1 min-h-[540px] bg-[#101820] overflow-hidden">
+        <UrbanRiskMap
+          markers={visibleMarkers}
+          selectedZone={selectedZone}
+          onSelectZone={(zone) => onSelectCorridor && onSelectCorridor(zone.id)}
+          onInspectCamera={openCameraByName}
+          layers={layers}
+          focusCoords={focusCoords}
+        />
+
+        {/* Minimal White Floating Top-Left Filter Controls */}
+        <div className="absolute top-4 left-4 z-[420] flex flex-wrap items-center gap-2 max-w-[calc(100%-2rem)]">
+          <div className="bg-white border border-[#E8EBEA] rounded-md p-1 shadow-md flex items-center gap-1 text-xs">
+            {[
+              { id: "all", label: `All (${riskMarkersData.length})` },
+              { id: "red", label: "Critical" },
+              { id: "yellow", label: "Warning" },
+              { id: "green", label: "Safe" },
+            ].map((tab) => (
+              <button
+                type="button"
+                key={tab.id}
+                onClick={() => setRiskFilter(tab.id)}
+                className={`px-2.5 py-1 rounded font-medium transition ${
+                  riskFilter === tab.id
+                    ? "bg-[#15966B] text-white"
+                    : "text-[#6B7280] hover:text-[#111820]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight font-sans">
-            Road Risk Density & Spatial Hotspots
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Geospatial incident clustering, trajectory variance, and automated risk classification
-          </p>
+
+          <button
+            type="button"
+            onClick={() => setLayers((prev) => ({ ...prev, heatmap: !prev.heatmap }))}
+            className={`px-3 py-1.5 rounded-md border text-xs font-medium shadow-md inline-flex items-center gap-1.5 transition ${
+              layers.heatmap
+                ? "bg-white text-[#15966B] border-[#15966B]/40"
+                : "bg-white text-[#6B7280] border-[#E8EBEA]"
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Heatmap</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLayers((prev) => ({ ...prev, network: !prev.network }))}
+            className={`px-3 py-1.5 rounded-md border text-xs font-medium shadow-md transition ${
+              layers.network
+                ? "bg-white text-[#2563EB] border-blue-200"
+                : "bg-white text-[#6B7280] border-[#E8EBEA]"
+            }`}
+          >
+            Road Network
+          </button>
         </div>
 
-        {/* Legend */}
-        <div className="flex items-center gap-4 text-xs font-medium text-slate-700 bg-white/90 px-4 py-2 rounded-xl border border-slate-200 shadow-2xs">
-          <span className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-            <span>High Risk ({riskMarkersData.filter(m => m.riskColor === "red").length})</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-            <span>Medium Risk ({riskMarkersData.filter(m => m.riskColor === "yellow").length})</span>
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span>Normal ({riskMarkersData.filter(m => m.riskColor === "green").length})</span>
-          </span>
+        {/* Floating Right Zone Info Card */}
+        <div className="hidden md:block absolute top-4 right-4 z-[420] w-80 bg-white border border-[#E8EBEA] rounded-lg shadow-lg overflow-hidden">
+          <div className="bg-[#17232D] text-white p-4 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono-tech uppercase tracking-wider text-[#15966B] font-semibold">
+                Zone Dossier · Illustrative
+              </span>
+              <span
+                className="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded"
+                style={{
+                  backgroundColor:
+                    selectedZone.riskColor === "red"
+                      ? "rgba(220,69,69,0.22)"
+                      : selectedZone.riskColor === "yellow"
+                      ? "rgba(229,161,59,0.22)"
+                      : "rgba(21,150,107,0.22)",
+                  color:
+                    selectedZone.riskColor === "red"
+                      ? "#FCA5A5"
+                      : selectedZone.riskColor === "yellow"
+                      ? "#FCD34D"
+                      : "#6EE7B7",
+                }}
+              >
+                {selectedZone.riskLevel.toUpperCase()}
+              </span>
+            </div>
+            <h2 className="text-base font-bold text-white">{selectedZone.name}</h2>
+            <p className="text-xs text-slate-300 font-mono-tech">
+              {selectedZone.roadType} · {selectedZone.camera}
+            </p>
+          </div>
+
+          <div className="p-4 space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="p-2.5 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[10px]">Sample Flow</span>
+                <span className="font-mono-tech font-bold text-[#111820]">{selectedZone.hourlyDensity}</span>
+              </div>
+              <div className="p-2.5 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+                <span className="text-[#6B7280] block text-[10px]">Posted Limit</span>
+                <span className="font-mono-tech font-bold text-[#111820]">{selectedZone.speedLimit}</span>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
+              <span className="text-[#6B7280] block text-[10px]">Latest Sample Trigger</span>
+              <span className="font-semibold text-[#111820] mt-0.5 block">
+                {selectedZone.lastDetectedEvent}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => openCameraByName(selectedZone.camera)}
+              className="w-full py-2 px-3 rounded-md bg-[#15966B] hover:bg-[#117a57] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Inspect Sample Camera Feed</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Map & Detail Split View */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Interactive Leaflet Map */}
-        <div className="lg:col-span-2 glass-panel rounded-2xl overflow-hidden border border-slate-200/90 shadow-md h-[560px] relative">
-          <MapContainer
-            center={mapCenter}
-            zoom={12}
-            scrollWheelZoom={true}
-            className="w-full h-full"
-          >
-            {/* CartoDB Positron - Clean Light Map Tiles */}
-            <TileLayer
-              attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-            />
-
-            {riskMarkersData.map((marker) => (
-              <Marker
-                key={marker.id}
-                position={marker.position}
-                icon={createExecutiveMarker(marker.riskColor)}
-                eventHandlers={{
-                  click: () => setSelectedZone(marker),
-                }}
-              >
-                <Popup>
-                  <div className="p-1 space-y-1 font-sans">
-                    <div className="font-bold text-slate-900 text-xs">{marker.title}</div>
-                    <div className="text-[11px] text-slate-500 font-mono-tech">{marker.location}</div>
-                    <div className="text-[11px] font-semibold text-rose-700 pt-1">
-                      {marker.details}
-                    </div>
-                  </div>
-                </Popup>
-              </Marker>
-            ))}
-          </MapContainer>
-
-          {/* Floating Map Watermark */}
-          <div className="absolute bottom-4 left-4 z-20 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] font-mono-tech text-slate-600 shadow-md pointer-events-none">
-            Spatial Projection: EPSG:3857 · CartoDB Positron
-          </div>
-        </div>
-
-        {/* Selected Zone Deep Dive Panel */}
-        <div className="space-y-4">
-          <div className="glass-panel p-6 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col justify-between h-[560px] overflow-y-auto">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold font-mono-tech text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">
-                  HOTSPOT DOSSIER
-                </span>
-                <span className={`text-[11px] font-bold font-mono-tech px-2.5 py-0.5 rounded-full border ${
-                  selectedZone.riskColor === "red"
-                    ? "text-rose-700 bg-rose-50 border-rose-200"
-                    : selectedZone.riskColor === "yellow"
-                    ? "text-amber-700 bg-amber-50 border-amber-200"
-                    : "text-emerald-700 bg-emerald-50 border-emerald-200"
-                }`}>
-                  {selectedZone.level.toUpperCase()}
-                </span>
-              </div>
-
-              <h3 className="text-xl font-bold text-slate-900 tracking-tight">
-                {selectedZone.title}
-              </h3>
-              <p className="text-xs text-slate-500 font-mono-tech mt-1">
-                {selectedZone.location}
-              </p>
-
-              {/* Metrics Grid */}
-              <div className="grid grid-cols-2 gap-3 mt-6 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[11px]">Primary Hazard:</span>
-                  <span className="font-semibold text-slate-800 mt-0.5 block">{selectedZone.hazardType || "Wrong-Side & Weaving"}</span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[11px]">Optical Feeds:</span>
-                  <span className="font-semibold text-slate-800 font-mono-tech mt-0.5 block">{selectedZone.activeCameras || "Cam 01, Cam 02"}</span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[11px]">Hourly Incidents:</span>
-                  <span className="font-bold text-rose-700 font-mono-tech mt-0.5 block">{selectedZone.hourlyIncidents || 3} recorded</span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-slate-400 block text-[11px]">Peak Congestion:</span>
-                  <span className="font-semibold text-slate-800 font-mono-tech mt-0.5 block">08:30 – 10:15</span>
-                </div>
-              </div>
-
-              {/* Detailed Operational Context */}
-              <div className="mt-5 p-4 rounded-xl bg-slate-50/80 border border-slate-200 text-xs text-slate-600 space-y-2">
-                <div className="font-semibold text-slate-800">Operational Assessment:</div>
-                <p className="leading-relaxed">
-                  {selectedZone.details || "High trajectory divergence detected at slip road merger. Vector angle deviations frequently violate designated lane discipline."}
-                </p>
-              </div>
-            </div>
-
-            {/* Action buttons */}
-            <div className="pt-4 border-t border-slate-100 space-y-2">
+      {/* Bottom Checkpoint Strip */}
+      <div className="bg-white border-t border-[#E8EBEA] px-4 sm:px-6 py-3">
+        <div className="flex items-center gap-2 overflow-x-auto">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B7280] shrink-0 mr-1">
+            <MapPin className="w-3.5 h-3.5 text-[#15966B]" />
+            Checkpoints:
+          </span>
+          {visibleMarkers.map((zone) => {
+            const active = zone.id === selectedZone.id;
+            return (
               <button
-                onClick={() => setInspectedCam(camerasData[0])}
-                className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-2 transition active:scale-95"
+                type="button"
+                key={zone.id}
+                onClick={() => onSelectCorridor && onSelectCorridor(zone.id)}
+                className={`px-3 py-1.5 rounded-md border text-xs font-medium whitespace-nowrap flex items-center gap-2 transition ${
+                  active
+                    ? "bg-[#15966B]/10 border-[#15966B]/40 text-[#111820] font-semibold"
+                    : "bg-[#F7F8F7] border-[#E8EBEA] text-[#6B7280] hover:text-[#111820]"
+                }`}
               >
-                <Eye className="w-4 h-4" />
-                <span>Inspect Corridor CCTV Feed</span>
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{
+                    backgroundColor:
+                      zone.riskColor === "red"
+                        ? "#DC4545"
+                        : zone.riskColor === "yellow"
+                        ? "#E5A13B"
+                        : "#15966B",
+                  }}
+                />
+                <span>{zone.name}</span>
               </button>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
 
@@ -224,35 +205,23 @@ export default function RiskMap() {
         <Modal
           isOpen={!!inspectedCam}
           onClose={() => setInspectedCam(null)}
-          title={`${inspectedCam.name} — ${inspectedCam.label}`}
-          subtitle={`${inspectedCam.location} · Associated with Hotspot: ${selectedZone.title}`}
+          title={`${inspectedCam.id.toUpperCase()} — ${inspectedCam.label}`}
+          subtitle={`${inspectedCam.location} · Associated with ${selectedZone.name}`}
         >
           <div className="space-y-4">
-            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-950 aspect-video flex items-center justify-center shadow-md">
-              <video
-                src={
-                  inspectedCam?.id === "cam-02"
-                    ? "/videos/traffic_blockage.mp4"
-                    : inspectedCam?.id === "cam-03"
-                    ? "/videos/traffic_tracked.mp4"
-                    : inspectedCam?.id === "cam-04"
-                    ? "/videos/traffic_pothole.mp4"
-                    : inspectedCam?.id === "cam-05"
-                    ? "/videos/traffic_water_logging.mp4"
-                    : inspectedCam?.id === "cam-06"
-                    ? "/videos/traffic_speed.mp4"
-                    : "/videos/traffic_wrong_side.mp4"
-                }
+            <div className="rounded-md overflow-hidden border border-[#E8EBEA] bg-[#101820] aspect-video flex items-center justify-center">
+              <VideoFeedBox
+                src={getCameraVideoSrc(inspectedCam.id)}
+                label={`${inspectedCam.name} — ${inspectedCam.label}`}
+                streamType={inspectedCam.streamType}
+                allowedDirection={inspectedCam.allowedDirection}
+                activeVehicles={inspectedCam.activeVehicles}
                 controls
-                autoPlay
-                loop
-                playsInline
-                className="w-full h-full object-cover"
               />
             </div>
-            <div className="text-xs text-slate-600 flex justify-between font-mono-tech">
-              <span>Synchronized Live Optical Feed</span>
-              <span className="text-emerald-700 font-bold">ONLINE · 24 FPS</span>
+            <div className="text-xs text-[#6B7280] flex justify-between font-mono-tech">
+              <span>Illustrative Sample Optical Feed</span>
+              <span className="text-[#15966B] font-bold">DEMO · {inspectedCam.fps} FPS</span>
             </div>
           </div>
         </Modal>
