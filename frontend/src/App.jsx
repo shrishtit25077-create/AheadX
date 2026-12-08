@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
 import LandingPage from "./pages/LandingPage";
+import { allIncidents as initialIncidents } from "./data/mockData";
 
 const CommandCenter = lazy(() => import("./pages/CommandCenter"));
 const LiveMonitoring = lazy(() => import("./pages/LiveMonitoring"));
@@ -12,7 +13,7 @@ const Analytics = lazy(() => import("./pages/Analytics"));
 
 function PageLoader() {
   return (
-    <div className="flex items-center justify-center py-24 text-xs font-mono-tech text-[#6B7280]">
+    <div className="flex items-center justify-center py-24 text-xs font-mono-tech text-[#737D87]">
       Loading workspace module...
     </div>
   );
@@ -23,20 +24,31 @@ function PlatformLayout({
   fullBleed = false,
   selectedCorridorId,
   onSelectCorridor,
+  incidents = [],
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const openCount = incidents.filter((inc) => inc.status !== "Resolved").length;
 
   return (
     <div className="flex min-h-screen w-full bg-[#F7F8F7] text-[#111820] font-sans selection:bg-[#15966B] selection:text-white">
-      <Sidebar isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+      <Sidebar
+        isOpen={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        openIncidentsCount={openCount}
+      />
 
       <div className="flex-1 flex flex-col min-w-0">
         <Header
           onToggleMobileNav={() => setMobileNavOpen(true)}
           selectedCorridorId={selectedCorridorId}
           onSelectCorridor={onSelectCorridor}
+          incidents={incidents}
         />
-        <main className={fullBleed ? "flex-1 flex flex-col min-h-0" : "flex-1 p-4 sm:p-6 lg:p-8"}>
+        <main
+          className={
+            fullBleed ? "flex-1 flex flex-col min-h-0 min-w-0" : "flex-1 p-4 sm:p-6 lg:p-8 min-w-0"
+          }
+        >
           <Suspense fallback={<PageLoader />}>{children}</Suspense>
         </main>
       </div>
@@ -46,6 +58,13 @@ function PlatformLayout({
 
 export default function App() {
   const [selectedCorridorId, setSelectedCorridorId] = useState("all");
+  const [incidents, setIncidents] = useState(initialIncidents);
+
+  const handleUpdateIncidentStatus = (incidentId, nextStatus) => {
+    setIncidents((prev) =>
+      prev.map((item) => (item.id === incidentId ? { ...item, status: nextStatus } : item))
+    );
+  };
 
   return (
     <BrowserRouter>
@@ -58,10 +77,13 @@ export default function App() {
               fullBleed
               selectedCorridorId={selectedCorridorId}
               onSelectCorridor={setSelectedCorridorId}
+              incidents={incidents}
             >
               <CommandCenter
                 selectedCorridorId={selectedCorridorId}
                 onSelectCorridor={setSelectedCorridorId}
+                incidents={incidents}
+                onUpdateIncidentStatus={handleUpdateIncidentStatus}
               />
             </PlatformLayout>
           }
@@ -73,10 +95,12 @@ export default function App() {
               fullBleed
               selectedCorridorId={selectedCorridorId}
               onSelectCorridor={setSelectedCorridorId}
+              incidents={incidents}
             >
               <RiskMap
                 selectedCorridorId={selectedCorridorId}
                 onSelectCorridor={setSelectedCorridorId}
+                incidents={incidents}
               />
             </PlatformLayout>
           }
@@ -87,8 +111,12 @@ export default function App() {
             <PlatformLayout
               selectedCorridorId={selectedCorridorId}
               onSelectCorridor={setSelectedCorridorId}
+              incidents={incidents}
             >
-              <LiveMonitoring />
+              <LiveMonitoring
+                incidents={incidents}
+                onUpdateIncidentStatus={handleUpdateIncidentStatus}
+              />
             </PlatformLayout>
           }
         />
@@ -98,8 +126,12 @@ export default function App() {
             <PlatformLayout
               selectedCorridorId={selectedCorridorId}
               onSelectCorridor={setSelectedCorridorId}
+              incidents={incidents}
             >
-              <Incidents />
+              <Incidents
+                incidents={incidents}
+                onUpdateIncidentStatus={handleUpdateIncidentStatus}
+              />
             </PlatformLayout>
           }
         />
@@ -109,8 +141,9 @@ export default function App() {
             <PlatformLayout
               selectedCorridorId={selectedCorridorId}
               onSelectCorridor={setSelectedCorridorId}
+              incidents={incidents}
             >
-              <Analytics />
+              <Analytics incidents={incidents} />
             </PlatformLayout>
           }
         />

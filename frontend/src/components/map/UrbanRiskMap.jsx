@@ -3,20 +3,19 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, Circle, useMap } from
 import L from "leaflet";
 import { Plus, Minus, LocateFixed } from "lucide-react";
 
-// Primary NH-48 arterial path (SW to NE) + Sohna Road / Interchange connector
 const PRIMARY_CORRIDOR_POLYLINE = [
-  [28.4110, 77.0390], // South Tunnel Entry Portal
+  [28.4110, 77.0390],
   [28.4380, 77.0315],
-  [28.4595, 77.0266], // Highway Junction Sector 4
-  [28.4680, 77.0490], // Expressway Mid-Corridor 8
-  [28.4812, 77.0821], // North Overpass Curve
-  [28.5020, 77.1040], // West Toll Approach Sector
+  [28.4595, 77.0266],
+  [28.4680, 77.0490],
+  [28.4812, 77.0821],
+  [28.5020, 77.1040],
 ];
 
 const CONNECTOR_POLYLINE = [
-  [28.4350, 77.0610], // East Interchange Slipway
+  [28.4350, 77.0610],
   [28.4520, 77.0545],
-  [28.4680, 77.0490], // Merges into Expressway Mid-Corridor 8
+  [28.4680, 77.0490],
 ];
 
 const SAMPLE_VEHICLE_POINTS = [
@@ -29,7 +28,7 @@ const SAMPLE_VEHICLE_POINTS = [
 
 function createRiskPin(riskColor, selected) {
   const color =
-    riskColor === "red" ? "#DC4545" : riskColor === "yellow" ? "#E5A13B" : "#15966B";
+    riskColor === "red" ? "#E5484D" : riskColor === "yellow" ? "#E6A23C" : "#15966B";
   const size = selected ? 26 : 20;
   const dot = selected ? 12 : 10;
 
@@ -51,8 +50,8 @@ function createCameraPin() {
   return L.divIcon({
     className: "aheadx-cam-pin",
     html: `
-      <div style="width:18px;height:18px;border-radius:4px;background:#17232D;border:1.5px solid #2563EB;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.45);">
-        <div style="width:6px;height:6px;border-radius:50%;background:#2563EB;"></div>
+      <div style="width:18px;height:18px;border-radius:4px;background:#17212B;border:1.5px solid #3B82F6;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.45);">
+        <div style="width:6px;height:6px;border-radius:50%;background:#3B82F6;"></div>
       </div>
     `,
     iconSize: [18, 18],
@@ -62,7 +61,7 @@ function createCameraPin() {
 }
 
 function createVehiclePin(alert) {
-  const bg = alert ? "#DC4545" : "#15966B";
+  const bg = alert ? "#E5484D" : "#15966B";
   return L.divIcon({
     className: "aheadx-veh-pin",
     html: `<div style="width:9px;height:9px;border-radius:50%;background:${bg};border:1.5px solid #FFFFFF;box-shadow:0 1px 4px rgba(0,0,0,0.45);"></div>`,
@@ -127,9 +126,9 @@ export default function UrbanRiskMap({
 }) {
   const selectedSegmentColor =
     selectedZone?.riskColor === "red"
-      ? "#DC4545"
+      ? "#E5484D"
       : selectedZone?.riskColor === "yellow"
-      ? "#E5A13B"
+      ? "#E6A23C"
       : "#15966B";
 
   return (
@@ -140,7 +139,6 @@ export default function UrbanRiskMap({
       scrollWheelZoom={true}
       className="w-full h-full"
     >
-      {/* OpenStreetMap Standard Tiles styled into a dark charcoal urban basemap (no API key required) */}
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -150,16 +148,15 @@ export default function UrbanRiskMap({
 
       <MapController focusCoords={focusCoords} defaultCenter={DEFAULT_CENTER} />
 
-      {/* Road Network Route Connections */}
       {layers.network && (
         <>
           <Polyline
             positions={PRIMARY_CORRIDOR_POLYLINE}
-            pathOptions={{ color: "#2563EB", weight: 3.5, opacity: 0.85 }}
+            pathOptions={{ color: "#3B82F6", weight: 3.5, opacity: 0.85 }}
           />
           <Polyline
             positions={CONNECTOR_POLYLINE}
-            pathOptions={{ color: "#2563EB", weight: 2.5, opacity: 0.65, dashArray: "5 5" }}
+            pathOptions={{ color: "#3B82F6", weight: 2.5, opacity: 0.65, dashArray: "5 5" }}
           />
           {selectedZone && (
             <Circle
@@ -176,14 +173,13 @@ export default function UrbanRiskMap({
         </>
       )}
 
-      {/* Risk Heatmap Radii */}
       {layers.heatmap &&
         markers.map((marker) => {
           const color =
             marker.riskColor === "red"
-              ? "#DC4545"
+              ? "#E5484D"
               : marker.riskColor === "yellow"
-              ? "#E5A13B"
+              ? "#E6A23C"
               : "#15966B";
           const radius = marker.riskColor === "red" ? 1150 : marker.riskColor === "yellow" ? 800 : 520;
           return (
@@ -202,7 +198,6 @@ export default function UrbanRiskMap({
           );
         })}
 
-      {/* Sample Vehicle Position Markers */}
       {layers.vehicles &&
         SAMPLE_VEHICLE_POINTS.map((veh) => (
           <Marker key={veh.id} position={veh.pos} icon={createVehiclePin(veh.alert)}>
@@ -217,7 +212,6 @@ export default function UrbanRiskMap({
           </Marker>
         ))}
 
-      {/* Camera Node Markers */}
       {layers.cameras &&
         markers.map((marker) => (
           <Marker
@@ -248,7 +242,6 @@ export default function UrbanRiskMap({
           </Marker>
         ))}
 
-      {/* Risk Hotspot / Location Markers */}
       {markers.map((marker) => (
         <Marker
           key={marker.id}

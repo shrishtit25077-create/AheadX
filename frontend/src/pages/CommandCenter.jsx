@@ -20,11 +20,15 @@ import {
   systemMeta,
   riskMarkersData,
   camerasData,
-  allIncidents,
   getCameraVideoSrc,
 } from "../data/mockData";
 
-export default function CommandCenter({ selectedCorridorId = "all", onSelectCorridor }) {
+export default function CommandCenter({
+  selectedCorridorId = "all",
+  onSelectCorridor,
+  incidents = [],
+  onUpdateIncidentStatus,
+}) {
   const { summaryMetrics } = systemMeta;
 
   const [riskFilter, setRiskFilter] = useState("all");
@@ -37,12 +41,15 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
 
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
-  const [mobileSheet, setMobileSheet] = useState(null); // 'controls' | 'alerts' | null
+  const [mobileSheet, setMobileSheet] = useState(null);
 
   const [showMatrixSection, setShowMatrixSection] = useState(false);
   const [spotlightCam, setSpotlightCam] = useState(null);
   const [modalCamera, setModalCamera] = useState(null);
-  const [selectedIncident, setSelectedIncident] = useState(null);
+  const [selectedIncidentId, setSelectedIncidentId] = useState(null);
+
+  const selectedIncident =
+    incidents.find((item) => item.id === selectedIncidentId) || null;
 
   const selectedZone =
     riskMarkersData.find((z) => z.id === selectedCorridorId) || riskMarkersData[0];
@@ -57,7 +64,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
     return m.riskColor === riskFilter;
   });
 
-  const priorityAlerts = allIncidents.filter((i) => i.status !== "Resolved").slice(0, 4);
+  const priorityAlerts = incidents.filter((i) => i.status !== "Resolved").slice(0, 4);
 
   const openCameraByName = (cameraName) => {
     const cam =
@@ -70,8 +77,8 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-[#F7F8F7]">
-      {/* MAP-FIRST HERO WORKSPACE (~70%+ viewport) */}
-      <div className="relative flex-1 min-h-[520px] lg:min-h-[600px] bg-[#101820] overflow-hidden">
+      {/* MAP-FIRST WORKSPACE */}
+      <div className="relative flex-1 min-h-[520px] lg:min-h-[600px] bg-[#111820] overflow-hidden">
         <UrbanRiskMap
           markers={visibleMarkers}
           selectedZone={selectedZone}
@@ -81,7 +88,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
           focusCoords={focusCoords}
         />
 
-        {/* Mobile Bottom Sheet Trigger Bar */}
+        {/* Mobile Bottom Sheet Triggers */}
         <div className="md:hidden absolute top-3 left-3 right-3 z-[420] flex items-center justify-between gap-2">
           <button
             type="button"
@@ -97,7 +104,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
             onClick={() => setMobileSheet((s) => (s === "alerts" ? null : "alerts"))}
             className="px-3 py-2 rounded-md bg-white border border-[#E8EBEA] text-xs font-semibold text-[#111820] shadow-md flex items-center gap-1.5"
           >
-            <ShieldAlert className="w-3.5 h-3.5 text-[#DC4545]" />
+            <ShieldAlert className="w-3.5 h-3.5 text-[#E5484D]" />
             <span>Zone &amp; Alerts ({priorityAlerts.length})</span>
           </button>
         </div>
@@ -115,16 +122,18 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                   type="button"
                   onClick={() => setLeftPanelOpen(false)}
                   aria-label="Collapse layers panel"
-                  className="p-1 rounded text-[#6B7280] hover:text-[#111820] hover:bg-[#F7F8F7]"
+                  className="p-1 rounded text-[#737D87] hover:text-[#111820] hover:bg-[#F7F8F7]"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div className="p-3.5 space-y-4 text-xs">
-                {/* Corridor Selector */}
                 <div className="space-y-1.5">
-                  <label htmlFor="left-corridor" className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  <label
+                    htmlFor="left-corridor"
+                    className="text-[10px] font-semibold uppercase tracking-wider text-[#737D87]"
+                  >
                     Corridor Focus
                   </label>
                   <select
@@ -142,9 +151,8 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                   </select>
                 </div>
 
-                {/* Risk Filters */}
                 <div className="space-y-1.5">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#737D87]">
                     Risk Severity Filter
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -161,7 +169,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                         className={`px-2.5 py-1.5 rounded text-[11px] font-medium border transition ${
                           riskFilter === f.id
                             ? "bg-[#15966B]/10 text-[#15966B] border-[#15966B]/40 font-semibold"
-                            : "bg-white text-[#6B7280] border-[#E8EBEA] hover:text-[#111820]"
+                            : "bg-white text-[#737D87] border-[#E8EBEA] hover:text-[#111820]"
                         }`}
                       >
                         {f.label}
@@ -170,9 +178,8 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                   </div>
                 </div>
 
-                {/* Layer Toggles */}
                 <div className="space-y-1.5 pt-2 border-t border-[#E8EBEA]">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#737D87]">
                     Map Overlays
                   </div>
                   {[
@@ -205,7 +212,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
             >
               <Layers className="w-3.5 h-3.5 text-[#15966B]" />
               <span>Layers</span>
-              <ChevronRight className="w-3.5 h-3.5 text-[#6B7280]" />
+              <ChevronRight className="w-3.5 h-3.5 text-[#737D87]" />
             </button>
           )}
         </div>
@@ -214,8 +221,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
         <div className="hidden md:block absolute top-4 right-4 z-[420]">
           {rightPanelOpen ? (
             <div className="w-80 bg-white border border-[#E8EBEA] rounded-lg shadow-lg overflow-hidden">
-              {/* Dark Risk Overview Header (#17232D) */}
-              <div className="bg-[#17232D] text-white p-3.5 space-y-2">
+              <div className="bg-[#17212B] text-white p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-mono-tech uppercase tracking-wider text-[#15966B] font-semibold">
                     Selected Zone · Sample
@@ -242,9 +248,9 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                     style={{
                       backgroundColor:
                         selectedZone.riskColor === "red"
-                          ? "rgba(220,69,69,0.22)"
+                          ? "rgba(229,72,77,0.22)"
                           : selectedZone.riskColor === "yellow"
-                          ? "rgba(229,161,59,0.22)"
+                          ? "rgba(230,162,60,0.22)"
                           : "rgba(21,150,107,0.22)",
                       color:
                         selectedZone.riskColor === "red"
@@ -273,11 +279,10 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                 </div>
               </div>
 
-              {/* Priority Alerts List */}
               <div className="p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                    Priority Alerts (Sample)
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#737D87]">
+                    Priority Incidents (Sample)
                   </span>
                   <Link
                     to="/incidents"
@@ -288,35 +293,41 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                 </div>
 
                 <div className="divide-y divide-[#E8EBEA] max-h-56 overflow-y-auto">
-                  {priorityAlerts.map((evt) => {
-                    const isCrit = evt.severity === "High";
-                    return (
-                      <div key={evt.id} className="py-2 flex items-center justify-between gap-2.5">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: isCrit ? "#DC4545" : "#E5A13B" }}
-                            />
-                            <span className="text-xs font-semibold text-[#111820] truncate">
-                              {evt.event}
-                            </span>
+                  {priorityAlerts.length === 0 ? (
+                    <div className="py-4 text-center text-xs text-[#737D87]">
+                      All sample incidents resolved.
+                    </div>
+                  ) : (
+                    priorityAlerts.map((evt) => {
+                      const isCrit = evt.severity === "High";
+                      return (
+                        <div key={evt.id} className="py-2 flex items-center justify-between gap-2.5">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: isCrit ? "#E5484D" : "#E6A23C" }}
+                              />
+                              <span className="text-xs font-semibold text-[#111820] truncate">
+                                {evt.event}
+                              </span>
+                            </div>
+                            <div className="text-[10px] font-mono-tech text-[#737D87] truncate pl-3.5">
+                              {evt.camera} · {evt.location} · {evt.time}
+                            </div>
                           </div>
-                          <div className="text-[10px] font-mono-tech text-[#6B7280] truncate pl-3.5">
-                            {evt.camera} · {evt.location} · {evt.time}
-                          </div>
-                        </div>
 
-                        <button
-                          type="button"
-                          onClick={() => setSelectedIncident(evt)}
-                          className="px-2 py-1 rounded text-[11px] font-semibold text-[#111820] bg-[#F7F8F7] hover:bg-[#E8EBEA] border border-[#E8EBEA] shrink-0 transition"
-                        >
-                          Review
-                        </button>
-                      </div>
-                    );
-                  })}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedIncidentId(evt.id)}
+                            className="px-2 py-1 rounded text-[11px] font-semibold text-[#111820] bg-[#F7F8F7] hover:bg-[#E8EBEA] border border-[#E8EBEA] shrink-0 transition"
+                          >
+                            Review
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             </div>
@@ -326,8 +337,8 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
               onClick={() => setRightPanelOpen(true)}
               className="bg-white border border-[#E8EBEA] rounded-md px-3 py-2 text-xs font-semibold text-[#111820] shadow-md flex items-center gap-1.5 hover:bg-[#F7F8F7]"
             >
-              <ChevronLeft className="w-3.5 h-3.5 text-[#6B7280]" />
-              <ShieldAlert className="w-3.5 h-3.5 text-[#DC4545]" />
+              <ChevronLeft className="w-3.5 h-3.5 text-[#737D87]" />
+              <ShieldAlert className="w-3.5 h-3.5 text-[#E5484D]" />
               <span>Risk &amp; Alerts</span>
             </button>
           )}
@@ -343,7 +354,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
               <button
                 type="button"
                 onClick={() => setMobileSheet(null)}
-                className="text-xs font-semibold text-[#6B7280]"
+                className="text-xs font-semibold text-[#737D87]"
               >
                 Close
               </button>
@@ -377,7 +388,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                       className={`py-1.5 rounded border text-[11px] font-medium ${
                         riskFilter === f.id
                           ? "bg-[#15966B]/10 text-[#15966B] border-[#15966B]/40"
-                          : "border-[#E8EBEA] text-[#6B7280]"
+                          : "border-[#E8EBEA] text-[#737D87]"
                       }`}
                     >
                       {f.label}
@@ -388,7 +399,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
             ) : (
               <div className="space-y-2.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#6B7280]">{selectedZone.lastDetectedEvent}</span>
+                  <span className="text-[#737D87]">{selectedZone.lastDetectedEvent}</span>
                   <button
                     type="button"
                     onClick={() => openCameraByName(selectedZone.camera)}
@@ -403,7 +414,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                       <span className="font-medium text-[#111820] truncate">{evt.event}</span>
                       <button
                         type="button"
-                        onClick={() => setSelectedIncident(evt)}
+                        onClick={() => setSelectedIncidentId(evt.id)}
                         className="px-2 py-1 rounded bg-[#F7F8F7] border border-[#E8EBEA] text-[11px] font-semibold"
                       >
                         Review
@@ -417,7 +428,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
         )}
       </div>
 
-      {/* BOTTOM COMPACT METRICS STRIP (Fine vertical dividers, no oversized cards) */}
+      {/* BOTTOM COMPACT KPI STRIP */}
       <div className="bg-white border-t border-[#E8EBEA] px-4 sm:px-6 py-3.5">
         <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E8EBEA] flex-1">
@@ -428,17 +439,17 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                 </span>
                 <span className="text-[11px] font-mono-tech text-[#15966B]">sample</span>
               </div>
-              <div className="text-xs text-[#6B7280]">Tracked Objects</div>
+              <div className="text-xs text-[#737D87]">Tracked Objects</div>
             </div>
 
             <div className="py-1 sm:px-5">
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-mono-tech text-[#DC4545]">
+                <span className="text-2xl font-bold font-mono-tech text-[#E5484D]">
                   {summaryMetrics.activeEvents}
                 </span>
-                <span className="text-[11px] font-mono-tech text-[#DC4545]">2 critical</span>
+                <span className="text-[11px] font-mono-tech text-[#E5484D]">2 critical</span>
               </div>
-              <div className="text-xs text-[#6B7280]">Flagged Risk Events</div>
+              <div className="text-xs text-[#737D87]">Flagged Risk Events</div>
             </div>
 
             <div className="py-1 sm:px-5">
@@ -446,9 +457,9 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                 <span className="text-2xl font-bold font-mono-tech text-[#111820]">
                   {summaryMetrics.highRiskIncidents}
                 </span>
-                <span className="text-[11px] font-mono-tech text-[#E5A13B]">priority</span>
+                <span className="text-[11px] font-mono-tech text-[#E6A23C]">priority</span>
               </div>
-              <div className="text-xs text-[#6B7280]">Triage Queue</div>
+              <div className="text-xs text-[#737D87]">Triage Queue</div>
             </div>
 
             <div className="py-1 sm:pl-5">
@@ -458,7 +469,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                 </span>
                 <span className="text-[11px] font-mono-tech text-[#15966B]">demo ready</span>
               </div>
-              <div className="text-xs text-[#6B7280]">Active Sample Channels</div>
+              <div className="text-xs text-[#737D87]">Active Sample Channels</div>
             </div>
           </div>
 
@@ -474,7 +485,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
 
             <Link
               to="/monitoring"
-              className="px-3.5 py-2 rounded-md bg-[#111820] hover:bg-[#17232D] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-md bg-[#111820] hover:bg-[#17212B] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
             >
               <span>Full CCTV Matrix</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -483,7 +494,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
         </div>
       </div>
 
-      {/* EXPANDABLE CCTV SURVEILLANCE MATRIX DRAWER */}
+      {/* EXPANDABLE CCTV MATRIX SECTION */}
       {showMatrixSection && (
         <section className="border-t border-[#E8EBEA] bg-[#F7F8F7] p-4 sm:p-6">
           <div className="max-w-[1440px] mx-auto space-y-4">
@@ -492,7 +503,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
                 <h2 className="text-base font-bold text-[#111820]">
                   CCTV Monitoring Matrix (Sample Feeds)
                 </h2>
-                <p className="text-xs text-[#6B7280]">
+                <p className="text-xs text-[#737D87]">
                   Computer vision prototype clips across wrong-side, blockage, tracking, and hazard detection.
                 </p>
               </div>
@@ -542,7 +553,7 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
           subtitle={`${modalCamera.location} · ${modalCamera.resolution} · ${modalCamera.fps} FPS`}
         >
           <div className="space-y-4">
-            <div className="rounded-md overflow-hidden border border-[#E8EBEA] bg-[#101820] aspect-video flex items-center justify-center">
+            <div className="rounded-md overflow-hidden border border-[#E8EBEA] bg-[#111820] aspect-video flex items-center justify-center">
               <VideoFeedBox
                 src={getCameraVideoSrc(modalCamera.id)}
                 label={`${modalCamera.name} — ${modalCamera.label}`}
@@ -555,24 +566,24 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
-                <span className="text-[#6B7280] block text-[11px]">Feed Mode</span>
+                <span className="text-[#737D87] block text-[11px]">Feed Mode</span>
                 <span className="font-bold text-[#15966B] font-mono-tech mt-0.5 block">SAMPLE CLIP</span>
               </div>
               <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
-                <span className="text-[#6B7280] block text-[11px]">Tracked Objects</span>
+                <span className="text-[#737D87] block text-[11px]">Tracked Objects</span>
                 <span className="font-bold text-[#111820] font-mono-tech mt-0.5 block">
                   {modalCamera.activeVehicles}
                 </span>
               </div>
               <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
-                <span className="text-[#6B7280] block text-[11px]">Allowed Flow</span>
+                <span className="text-[#737D87] block text-[11px]">Allowed Flow</span>
                 <span className="font-bold text-[#111820] font-mono-tech mt-0.5 block">
                   {modalCamera.allowedDirection}
                 </span>
               </div>
               <div className="p-3 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
-                <span className="text-[#6B7280] block text-[11px]">Sample Alerts</span>
-                <span className="font-bold text-[#DC4545] font-mono-tech mt-0.5 block">
+                <span className="text-[#737D87] block text-[11px]">Sample Alerts</span>
+                <span className="font-bold text-[#E5484D] font-mono-tech mt-0.5 block">
                   {modalCamera.activeEventsCount}
                 </span>
               </div>
@@ -584,7 +595,8 @@ export default function CommandCenter({ selectedCorridorId = "all", onSelectCorr
       <IncidentDrawer
         incident={selectedIncident}
         isOpen={!!selectedIncident}
-        onClose={() => setSelectedIncident(null)}
+        onClose={() => setSelectedIncidentId(null)}
+        onUpdateStatus={onUpdateIncidentStatus}
       />
     </div>
   );

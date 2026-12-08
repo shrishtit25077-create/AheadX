@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { X, CheckCircle2, Send, Eye, Compass, Gauge, Car } from "lucide-react";
+import { X, CheckCircle2, Eye, Compass, Gauge, Car, Clock, ArrowLeft } from "lucide-react";
 import StatusBadge from "../common/StatusBadge";
 import VideoFeedBox from "../video/VideoFeedBox";
 import { getIncidentVideoSrc } from "../../data/mockData";
 
-export default function IncidentDrawer({ incident, isOpen, onClose }) {
-  const [triageState, setTriageState] = useState({ id: null, message: null });
-  const triageStatus = triageState.id === incident?.id ? triageState.message : null;
-  const setTriageStatus = (message) => setTriageState({ id: incident?.id ?? null, message });
+export default function IncidentDrawer({ incident, isOpen, onClose, onUpdateStatus }) {
+  const [feedbackState, setFeedbackState] = useState({ id: null, message: null });
+  const actionNote = feedbackState.id === incident?.id ? feedbackState.message : null;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -29,7 +28,7 @@ export default function IncidentDrawer({ incident, isOpen, onClose }) {
     (isWrongSide
       ? "Westbound (Opposing)"
       : isSpeed
-      ? "118.6 km/h (Simulated)"
+      ? "118.6 km/h (Sample)"
       : titleLower.includes("pothole") || titleLower.includes("uneven")
       ? "Surface Defect Region"
       : titleLower.includes("water")
@@ -51,39 +50,48 @@ export default function IncidentDrawer({ incident, isOpen, onClose }) {
     : `#${incident.vehicleId}`;
   const cameraName = incident.camera || "Camera 01";
   const locationName = incident.location || "Highway Junction";
-  const timeDetected = incident.time?.slice(0, 5) || "16:42";
+  const timeDetected = incident.time || "16:42";
   const videoSrc = getIncidentVideoSrc(incident);
+
+  const handleStatusChange = (nextStatus) => {
+    if (onUpdateStatus && incident.id) {
+      onUpdateStatus(incident.id, nextStatus);
+    }
+    setFeedbackState({
+      id: incident.id,
+      message: `Incident ${incident.id} status updated to "${nextStatus}".`,
+    });
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-hidden bg-slate-900/40 backdrop-blur-xs flex justify-end"
+      className="fixed inset-0 z-50 overflow-hidden bg-[#111820]/45 flex justify-end"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Incident Investigation"
+      aria-label="Incident Review"
     >
       <div
-        className="w-full max-w-lg bg-white border-l border-slate-200 h-full flex flex-col shadow-2xl overflow-y-auto"
+        className="w-full max-w-lg bg-white border-l border-[#E8EBEA] h-full flex flex-col shadow-2xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
-        <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="px-5 py-4 border-b border-[#E8EBEA] flex items-center justify-between bg-[#F7F8F7]">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold font-mono-tech text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-bold font-mono-tech text-[#111820] bg-white border border-[#E8EBEA] px-2 py-0.5 rounded">
                 {incident.id || "INC-2026-081"}
               </span>
-              <span className="text-xs text-slate-400">·</span>
-              <span className="text-xs font-mono-tech text-slate-500">{timeDetected} IST</span>
+              <span className="text-xs font-mono-tech text-[#737D87]">{timeDetected} IST</span>
             </div>
-            <h3 className="text-base font-bold text-slate-900 mt-1">
-              Incident Investigation (Prototype)
+            <h3 className="text-base font-bold text-[#111820] mt-1 font-display">
+              Incident Review
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 transition"
+            className="p-1.5 rounded-md text-[#737D87] hover:text-[#111820] hover:bg-[#E8EBEA]/70 transition"
             aria-label="Close drawer"
           >
             <X className="w-5 h-5" />
@@ -91,120 +99,117 @@ export default function IncidentDrawer({ incident, isOpen, onClose }) {
         </div>
 
         {/* Drawer Body */}
-        <div className="p-6 space-y-5 flex-1">
-          <div className="surface-card p-4 rounded-xl space-y-2">
+        <div className="p-5 space-y-5 flex-1">
+          <div className="p-4 rounded-md border border-[#E8EBEA] bg-white space-y-2">
             <div className="flex items-center justify-between">
               <StatusBadge status={incident.status || "Under Review"} type="status" />
               <StatusBadge status={incident.severity || "HIGH"} type="severity" />
             </div>
-            <h4 className="text-lg font-bold text-slate-900 leading-snug">
-              {eventTitle}
-            </h4>
-            <p className="text-xs text-slate-500">
-              Illustrative trigger generated from YOLOv8 detection and ByteTrack spatial trajectory analysis.
+            <h4 className="text-lg font-bold text-[#111820] leading-snug">{eventTitle}</h4>
+            <p className="text-xs text-[#737D87]">
+              Illustrative trigger generated by YOLOv8 object detection and ByteTrack trajectory analysis.
             </p>
           </div>
 
-          {/* Evidence Clip */}
-          <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+          {/* Sample Evidence Clip */}
+          <div className="rounded-md overflow-hidden border border-[#E8EBEA] bg-[#111820]">
             <div className="relative aspect-video w-full flex items-center justify-center">
               <VideoFeedBox
                 src={videoSrc}
-                label={`Sample Evidence — ${cameraName}`}
+                label={`Sample Clip — ${cameraName}`}
                 streamType={eventTitle}
+                controls
               />
-              <div className="absolute top-2.5 left-2.5 bg-slate-900/85 text-white text-[10px] font-mono-tech px-2 py-0.5 rounded border border-white/10">
-                Sample Clip: {cameraName}
+              <div className="absolute top-2.5 left-2.5 bg-[#111820]/85 text-white text-[10px] font-mono-tech px-2 py-0.5 rounded border border-white/10 pointer-events-none">
+                {cameraName} · SAMPLE
               </div>
-              <div className="absolute bottom-2.5 right-2.5 bg-slate-900/90 text-white text-[10px] font-mono-tech px-2 py-0.5 rounded font-semibold border border-white/10">
+              <div className="absolute top-2.5 right-2.5 bg-[#111820]/90 text-white text-[10px] font-mono-tech px-2 py-0.5 rounded font-semibold border border-white/10 pointer-events-none">
                 SCORE: {Math.round(parseFloat(confidenceVal) * 100)}%
               </div>
             </div>
-            <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between font-mono-tech">
-              <span>Sample Optical Output</span>
-              <span className="text-slate-500">24.0 FPS · 1080p</span>
-            </div>
           </div>
 
-          {/* Parameters */}
-          <div className="surface-card rounded-xl divide-y divide-slate-100 text-xs overflow-hidden">
-            <div className="p-3.5 flex justify-between items-center gap-4">
-              <span className="text-slate-500 font-medium flex items-center gap-2 shrink-0">
-                <Car className="w-3.5 h-3.5 text-blue-600" /> Tracked Object:
+          {/* Telemetry Metadata */}
+          <div className="rounded-md border border-[#E8EBEA] divide-y divide-[#E8EBEA] text-xs bg-white">
+            <div className="p-3 flex justify-between items-center gap-4">
+              <span className="text-[#737D87] font-medium flex items-center gap-2">
+                <Car className="w-3.5 h-3.5 text-[#15966B]" /> Tracked Object
               </span>
-              <span className="font-mono-tech font-bold text-slate-900">
+              <span className="font-mono-tech font-bold text-[#111820]">
                 {vehicleId} ({incident.vehicleClass || "car"})
               </span>
             </div>
-            <div className="p-3.5 flex justify-between items-center gap-4">
-              <span className="text-slate-500 font-medium flex items-center gap-2 shrink-0">
-                <Eye className="w-3.5 h-3.5 text-blue-600" /> Camera Channel:
+            <div className="p-3 flex justify-between items-center gap-4">
+              <span className="text-[#737D87] font-medium flex items-center gap-2">
+                <Eye className="w-3.5 h-3.5 text-[#3B82F6]" /> Camera Source
               </span>
-              <span className="font-semibold text-slate-800">{cameraName}</span>
+              <span className="font-semibold text-[#111820]">{cameraName}</span>
             </div>
-            <div className="p-3.5 flex justify-between items-center gap-4">
-              <span className="text-slate-500 font-medium flex items-center gap-2 shrink-0">
-                <Compass className="w-3.5 h-3.5 text-emerald-600" /> Sample Location:
+            <div className="p-3 flex justify-between items-center gap-4">
+              <span className="text-[#737D87] font-medium flex items-center gap-2">
+                <Compass className="w-3.5 h-3.5 text-[#15966B]" /> Location
               </span>
-              <span className="font-medium text-slate-700 text-right truncate">{locationName}</span>
+              <span className="font-medium text-[#111820] text-right truncate">{locationName}</span>
             </div>
-            <div className="p-3.5 flex justify-between items-center gap-4">
-              <span className="text-slate-500 font-medium flex items-center gap-2 shrink-0">
-                <Gauge className="w-3.5 h-3.5 text-rose-600" /> Observed State:
+            <div className="p-3 flex justify-between items-center gap-4">
+              <span className="text-[#737D87] font-medium flex items-center gap-2">
+                <Gauge className="w-3.5 h-3.5 text-[#E5484D]" /> Observed Behavior
               </span>
-              <span className="font-mono-tech font-bold text-rose-700 text-right">{movementDirection}</span>
+              <span className="font-mono-tech font-bold text-[#E5484D] text-right">
+                {movementDirection}
+              </span>
             </div>
-            <div className="p-3.5 flex justify-between items-center gap-4">
-              <span className="text-slate-500 font-medium shrink-0">Expected Baseline:</span>
-              <span className="font-mono-tech font-semibold text-slate-800 text-right">{expectedDirection}</span>
+            <div className="p-3 flex justify-between items-center gap-4">
+              <span className="text-[#737D87] font-medium flex items-center gap-2">
+                <Clock className="w-3.5 h-3.5 text-[#737D87]" /> Expected Baseline
+              </span>
+              <span className="font-mono-tech font-semibold text-[#111820] text-right">
+                {expectedDirection}
+              </span>
             </div>
           </div>
 
-          {triageStatus && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{triageStatus}</span>
+          {actionNote && (
+            <div className="p-3 rounded-md bg-[#15966B]/10 border border-[#15966B]/30 text-[#111820] text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#15966B] shrink-0" />
+              <span>{actionNote}</span>
             </div>
           )}
 
-          {/* Prototype Triage Simulation Actions */}
+          {/* Review Workflow Actions */}
           <div className="space-y-2.5 pt-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono-tech">
-              Simulated Triage Workflow
-            </span>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#737D87]">
+              Review Actions (Demo State)
+            </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() =>
-                  setTriageStatus(`Simulation: ${incident.id} marked as verified for ${locationName}.`)
-                }
-                className="w-full py-2.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2"
+                onClick={() => handleStatusChange("Under Review")}
+                disabled={incident.status === "Under Review"}
+                className="py-2.5 px-3 rounded-md border border-[#E6A23C]/50 bg-[#E6A23C]/15 hover:bg-[#E6A23C]/25 disabled:opacity-50 text-[#111820] text-xs font-semibold transition"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Verify Event</span>
+                Mark as Under Review
               </button>
 
               <button
                 type="button"
-                onClick={() =>
-                  setTriageStatus(`Simulation: Alert routed to response queue for ${locationName}.`)
-                }
-                className="w-full py-2.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2"
+                onClick={() => handleStatusChange("Resolved")}
+                disabled={incident.status === "Resolved"}
+                className="py-2.5 px-3 rounded-md bg-[#15966B] hover:bg-[#117a57] disabled:opacity-50 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>Route Alert</span>
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Resolve Incident</span>
               </button>
             </div>
 
             <button
               type="button"
-              onClick={() =>
-                setTriageStatus(`Simulation: ${incident.id} dismissed as false positive.`)
-              }
-              className="w-full py-2 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-medium transition"
+              onClick={onClose}
+              className="w-full py-2 px-3 rounded-md border border-[#E8EBEA] hover:bg-[#F7F8F7] text-[#737D87] hover:text-[#111820] text-xs font-medium transition inline-flex items-center justify-center gap-1.5"
             >
-              Dismiss / False Trigger
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Incident List</span>
             </button>
           </div>
         </div>

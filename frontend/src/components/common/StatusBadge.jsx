@@ -12,16 +12,16 @@ export default function StatusBadge({ status, type = "status", size = "sm" }) {
   if (type === "status") {
     if (normalized.includes("detected") || normalized.includes("critical") || normalized.includes("alert")) {
       return (
-        <span className={`inline-flex items-center gap-1.5 ${sizeClasses} rounded font-mono-tech font-semibold text-[#DC4545] bg-[#DC4545]/10 border border-[#DC4545]/25`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#DC4545]" />
+        <span className={`inline-flex items-center gap-1.5 ${sizeClasses} rounded font-mono-tech font-semibold text-[#E5484D] bg-[#E5484D]/10 border border-[#E5484D]/25`}>
+          <span className="w-1.5 h-1.5 rounded-full bg-[#E5484D]" />
           {status}
         </span>
       );
     }
     if (normalized.includes("review") || normalized.includes("investigat") || normalized.includes("warning")) {
       return (
-        <span className={`inline-flex items-center gap-1.5 ${sizeClasses} rounded font-mono-tech font-semibold text-[#B45309] bg-[#E5A13B]/15 border border-[#E5A13B]/35`}>
-          <span className="w-1.5 h-1.5 rounded-full bg-[#E5A13B]" />
+        <span className={`inline-flex items-center gap-1.5 ${sizeClasses} rounded font-mono-tech font-semibold text-[#A16207] bg-[#E6A23C]/15 border border-[#E6A23C]/35`}>
+          <span className="w-1.5 h-1.5 rounded-full bg-[#E6A23C]" />
           Under Review
         </span>
       );
@@ -39,20 +39,20 @@ export default function StatusBadge({ status, type = "status", size = "sm" }) {
   if (type === "severity") {
     if (normalized === "high" || normalized === "critical") {
       return (
-        <span className={`inline-flex items-center ${sizeClasses} rounded font-mono-tech font-bold text-[#DC4545] bg-[#DC4545]/10 border border-[#DC4545]/25`}>
+        <span className={`inline-flex items-center ${sizeClasses} rounded font-mono-tech font-bold text-[#E5484D] bg-[#E5484D]/10 border border-[#E5484D]/25`}>
           CRITICAL
         </span>
       );
     }
     if (normalized === "medium") {
       return (
-        <span className={`inline-flex items-center ${sizeClasses} rounded font-mono-tech font-semibold text-[#B45309] bg-[#E5A13B]/15 border border-[#E5A13B]/35`}>
+        <span className={`inline-flex items-center ${sizeClasses} rounded font-mono-tech font-semibold text-[#A16207] bg-[#E6A23C]/15 border border-[#E6A23C]/35`}>
           WARNING
         </span>
       );
     }
     return (
-      <span className={`inline-flex items-center ${sizeClasses} rounded font-mono-tech font-medium text-[#6B7280] bg-[#F7F8F7] border border-[#E8EBEA]`}>
+      <span className={`inline-flex items-center ${sizeClasses} rounded font-mono-tech font-medium text-[#3B82F6] bg-[#3B82F6]/10 border border-[#3B82F6]/25`}>
         INFO
       </span>
     );

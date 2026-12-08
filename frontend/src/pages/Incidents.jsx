@@ -1,38 +1,40 @@
 import React, { useState } from "react";
 import IncidentTable from "../components/events/IncidentTable";
 import IncidentDrawer from "../components/events/IncidentDrawer";
-import { allIncidents } from "../data/mockData";
 import { Search, Download } from "lucide-react";
 
-export default function Incidents() {
+export default function Incidents({ incidents = [], onUpdateIncidentStatus }) {
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedIncident, setSelectedIncident] = useState(null);
+  const [selectedIncidentId, setSelectedIncidentId] = useState(null);
+
+  const selectedIncident =
+    incidents.find((item) => item.id === selectedIncidentId) || null;
 
   const hazardCategories = ["pothole", "uneven-road", "water-logging", "speed", "accident"];
 
   const filters = [
-    { id: "all", label: "All", count: allIncidents.length },
-    { id: "wrong-side", label: "Wrong-Side", count: allIncidents.filter((i) => i.category === "wrong-side").length },
-    { id: "blockage", label: "Blockage", count: allIncidents.filter((i) => i.category === "blockage").length },
+    { id: "all", label: "All", count: incidents.length },
+    { id: "wrong-side", label: "Wrong-Side", count: incidents.filter((i) => i.category === "wrong-side").length },
+    { id: "blockage", label: "Blockage", count: incidents.filter((i) => i.category === "blockage").length },
     {
       id: "hazards",
       label: "Hazards & Speed",
-      count: allIncidents.filter((i) => hazardCategories.includes(i.category)).length,
+      count: incidents.filter((i) => hazardCategories.includes(i.category)).length,
     },
     {
       id: "under-review",
       label: "Under Review",
-      count: allIncidents.filter((i) => i.status.toLowerCase().includes("review")).length,
+      count: incidents.filter((i) => i.status.toLowerCase().includes("review")).length,
     },
     {
       id: "resolved",
       label: "Resolved",
-      count: allIncidents.filter((i) => i.status.toLowerCase().includes("resolved")).length,
+      count: incidents.filter((i) => i.status.toLowerCase().includes("resolved")).length,
     },
   ];
 
-  const filteredIncidents = allIncidents.filter((item) => {
+  const filteredIncidents = incidents.filter((item) => {
     if (activeFilter === "wrong-side" && item.category !== "wrong-side") return false;
     if (activeFilter === "blockage" && item.category !== "blockage") return false;
     if (activeFilter === "hazards" && !hazardCategories.includes(item.category)) return false;
@@ -52,7 +54,17 @@ export default function Incidents() {
   });
 
   const handleExportCsv = () => {
-    const headers = ["Incident ID", "Detection Type", "Object ID", "Class", "Camera", "Location", "Timestamp", "Status", "Severity"];
+    const headers = [
+      "Incident ID",
+      "Detection Type",
+      "Object ID",
+      "Class",
+      "Camera",
+      "Location",
+      "Timestamp",
+      "Status",
+      "Severity",
+    ];
     const rows = filteredIncidents.map((item) => [
       item.id,
       item.event,
@@ -81,27 +93,26 @@ export default function Incidents() {
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12">
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E8EBEA]">
         <div>
           <h2 className="text-xl font-bold text-[#111820] tracking-tight">
             Incident Triage
           </h2>
-          <p className="text-xs text-[#6B7280] mt-1">
+          <p className="text-xs text-[#737D87] mt-1">
             Illustrative operator review registry across sample corridor detections.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 sm:flex-initial min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#737D87] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               aria-label="Search incidents"
               placeholder="Search ID, location, type..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-md border border-[#E8EBEA] bg-white text-xs text-[#111820] placeholder-[#6B7280] focus:outline-none focus:border-[#15966B]"
+              className="w-full pl-9 pr-3 py-1.5 rounded-md border border-[#E8EBEA] bg-white text-xs text-[#111820] placeholder-[#737D87] focus:outline-none focus:border-[#15966B]"
             />
           </div>
 
@@ -110,13 +121,12 @@ export default function Incidents() {
             onClick={handleExportCsv}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#E8EBEA] text-[#111820] hover:bg-[#F7F8F7] text-xs font-semibold transition"
           >
-            <Download className="w-3.5 h-3.5 text-[#6B7280]" />
+            <Download className="w-3.5 h-3.5 text-[#737D87]" />
             <span>Export CSV</span>
           </button>
         </div>
       </div>
 
-      {/* Filter Strip */}
       <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-[#E8EBEA] text-xs overflow-x-auto max-w-full w-fit">
         {filters.map((filter) => (
           <button
@@ -126,7 +136,7 @@ export default function Incidents() {
             className={`px-3 py-1 rounded transition font-medium whitespace-nowrap ${
               activeFilter === filter.id
                 ? "bg-[#15966B] text-white"
-                : "text-[#6B7280] hover:text-[#111820]"
+                : "text-[#737D87] hover:text-[#111820]"
             }`}
           >
             {filter.label} ({filter.count})
@@ -136,13 +146,14 @@ export default function Incidents() {
 
       <IncidentTable
         incidents={filteredIncidents}
-        onSelectIncident={(incident) => setSelectedIncident(incident)}
+        onSelectIncident={(incident) => setSelectedIncidentId(incident.id)}
       />
 
       <IncidentDrawer
         incident={selectedIncident}
         isOpen={!!selectedIncident}
-        onClose={() => setSelectedIncident(null)}
+        onClose={() => setSelectedIncidentId(null)}
+        onUpdateStatus={onUpdateIncidentStatus}
       />
     </div>
   );

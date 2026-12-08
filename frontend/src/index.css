@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
-/* AheadX Mobility Intelligence Design System */
+/* AheadX Unified Design System */
 :root {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Manrope', 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -12,16 +12,18 @@
   --border-subtle: #E8EBEA;
 
   --text-primary: #111820;
-  --text-secondary: #6B7280;
+  --text-strong: #263238;
+  --text-secondary: #737D87;
 
   --accent-primary: #15966B;
-  --accent-secondary: #2563EB;
-  --map-bg: #101820;
-  --dark-panel: #17232D;
+  --surface-dark-1: #111820;
+  --surface-dark-2: #17212B;
+  --surface-dark-3: #202B35;
 
-  --status-critical: #DC4545;
-  --status-warning: #E5A13B;
-  --status-safe: #15966B;
+  --risk-critical: #E5484D;
+  --risk-warning: #E6A23C;
+  --risk-safe: #15966B;
+  --risk-info: #3B82F6;
 }
 
 html {
@@ -60,7 +62,7 @@ h1, h2, h3, .font-display {
 }
 
 .glass-panel-hover:hover {
-  border-color: #D1D9D6;
+  border-color: #D2D8D5;
   box-shadow: 0 6px 16px -6px rgba(17, 24, 32, 0.08);
 }
 
@@ -147,7 +149,7 @@ h1, h2, h3, .font-display {
 
 /* Dark Urban Map Styling */
 .leaflet-container {
-  background-color: #101820 !important;
+  background-color: #111820 !important;
   font-family: inherit !important;
   width: 100%;
   height: 100%;
@@ -159,7 +161,7 @@ h1, h2, h3, .font-display {
 }
 
 .leaflet-popup-content-wrapper {
-  background: #17232D !important;
+  background: #17212B !important;
   color: #F7F8F7 !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 8px !important;
@@ -173,26 +175,16 @@ h1, h2, h3, .font-display {
 }
 
 .leaflet-popup-tip {
-  background: #17232D !important;
+  background: #17212B !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
 .leaflet-control-attribution {
-  background: rgba(16, 24, 32, 0.78) !important;
+  background: rgba(17, 24, 32, 0.82) !important;
   color: #9CA3AF !important;
   font-size: 10px !important;
 }
 
 .leaflet-control-attribution a {
   color: #D1D5DB !important;
-}
-
-.leaflet-bar a {
-  background-color: #FFFFFF !important;
-  color: #111820 !important;
-  border-bottom: 1px solid #E8EBEA !important;
-}
-
-.leaflet-bar a:hover {
-  background-color: #F7F8F7 !important;
 }

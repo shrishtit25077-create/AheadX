@@ -1,9 +1,9 @@
 import React, { useState, useRef } from "react";
-import { Video, ShieldAlert, Activity } from "lucide-react";
+import { VideoOff, Activity, Compass } from "lucide-react";
 
 /**
- * Renders a video stream with a clean schematic fallback when local MP4 assets
- * are not hosted (e.g., on static cloud builds where large video files are excluded).
+ * Renders an illustrative CV video clip with a loading state and a clean
+ * unavailable state when large local MP4 files are not hosted remotely.
  */
 export default function VideoFeedBox({
   src,
@@ -23,11 +23,18 @@ export default function VideoFeedBox({
   const internalRef = useRef(null);
   const ref = externalRef || internalRef;
   const [failedSrc, setFailedSrc] = useState(null);
+  const [loadedSrc, setLoadedSrc] = useState(null);
+
   const hasError = !src || failedSrc === src;
+  const isLoading = !hasError && loadedSrc !== src;
+  const posterSrc =
+    src && src.startsWith("/videos/") && src.endsWith(".mp4")
+      ? src.replace("/videos/", "/videos/posters/").replace(".mp4", ".jpg")
+      : undefined;
 
   if (hasError) {
     return (
-      <div className="w-full h-full bg-slate-900 text-slate-200 flex flex-col items-center justify-center p-5 text-center relative overflow-hidden">
+      <div className="w-full h-full bg-[#111820] text-slate-200 flex flex-col items-center justify-center p-5 text-center relative overflow-hidden">
         <div
           className="absolute inset-0 opacity-15 pointer-events-none"
           style={{
@@ -37,27 +44,27 @@ export default function VideoFeedBox({
           }}
         />
         <div className="relative z-10 flex flex-col items-center max-w-xs space-y-2">
-          <div className="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-blue-400">
-            <Video className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-md bg-[#17212B] border border-white/10 flex items-center justify-center text-[#737D87]">
+            <VideoOff className="w-4 h-4" />
           </div>
           <div className="text-xs font-semibold text-white">
-            {label || "Optical Simulation Stream"}
+            {label || "Sample Footage Unavailable"}
           </div>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            Illustrative CV clip available in local repository (`data/output/`).
+          <p className="text-[11px] text-[#737D87] leading-relaxed">
+            Sample MP4 asset is not hosted in this static build (available locally in `data/output/`).
             {streamType ? ` Pipeline: ${streamType}.` : ""}
           </p>
           {(allowedDirection || activeVehicles !== undefined) && (
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[10px] font-mono-tech text-slate-300">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 text-[10px] font-mono-tech text-slate-300">
               {activeVehicles !== undefined && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
-                  <Activity className="w-3 h-3 text-blue-400" />
-                  {activeVehicles} tracked
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#17212B] border border-white/10">
+                  <Activity className="w-3 h-3 text-[#15966B]" />
+                  {activeVehicles} sample objects
                 </span>
               )}
               {allowedDirection && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 border border-slate-700">
-                  <ShieldAlert className="w-3 h-3 text-amber-400" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#17212B] border border-white/10">
+                  <Compass className="w-3 h-3 text-[#3B82F6]" />
                   {allowedDirection}
                 </span>
               )}
@@ -69,18 +76,31 @@ export default function VideoFeedBox({
   }
 
   return (
-    <video
-      ref={ref}
-      src={src}
-      controls={controls}
-      muted={muted}
-      autoPlay={autoPlay}
-      loop={loop}
-      playsInline
-      onError={() => setFailedSrc(src)}
-      onTimeUpdate={onTimeUpdate}
-      onLoadedMetadata={onLoadedMetadata}
-      className={className}
-    />
+    <div className="relative w-full h-full bg-[#111820]">
+      {isLoading && !posterSrc && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#111820] text-[11px] font-mono-tech text-[#737D87] pointer-events-none z-10">
+          Loading sample stream...
+        </div>
+      )}
+      <video
+        ref={ref}
+        src={src}
+        poster={posterSrc}
+        preload="auto"
+        controls={controls}
+        muted={muted}
+        autoPlay={autoPlay}
+        loop={loop}
+        playsInline
+        onLoadedData={() => setLoadedSrc(src)}
+        onError={() => setFailedSrc(src)}
+        onTimeUpdate={onTimeUpdate}
+        onLoadedMetadata={(e) => {
+          setLoadedSrc(src);
+          if (onLoadedMetadata) onLoadedMetadata(e);
+        }}
+        className={className}
+      />
+    </div>
   );
 }

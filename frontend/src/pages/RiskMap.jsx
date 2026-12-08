@@ -1,11 +1,15 @@
 import React, { useState } from "react";
-import { Eye, Layers, MapPin } from "lucide-react";
+import { Eye, Layers, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import UrbanRiskMap from "../components/map/UrbanRiskMap";
 import Modal from "../components/common/Modal";
 import VideoFeedBox from "../components/video/VideoFeedBox";
 import { riskMarkersData, camerasData, getCameraVideoSrc } from "../data/mockData";
 
-export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }) {
+export default function RiskMap({
+  selectedCorridorId = "all",
+  onSelectCorridor,
+  incidents = [],
+}) {
   const [riskFilter, setRiskFilter] = useState("all");
   const [layers, setLayers] = useState({
     network: true,
@@ -15,18 +19,36 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
   });
   const [inspectedCam, setInspectedCam] = useState(null);
 
+  const visibleMarkers = riskMarkersData.filter((m) => {
+    if (riskFilter === "all") return true;
+    return m.riskColor === riskFilter;
+  });
+
   const selectedZone =
-    riskMarkersData.find((z) => z.id === selectedCorridorId) || riskMarkersData[0];
+    visibleMarkers.find((z) => z.id === selectedCorridorId) ||
+    riskMarkersData.find((z) => z.id === selectedCorridorId) ||
+    visibleMarkers[0] ||
+    riskMarkersData[0];
+
+  const currentIdx = Math.max(
+    0,
+    visibleMarkers.findIndex((z) => z.id === selectedZone.id)
+  );
+
+  const handleStepCheckpoint = (delta) => {
+    if (visibleMarkers.length === 0 || !onSelectCorridor) return;
+    const nextIdx = (currentIdx + delta + visibleMarkers.length) % visibleMarkers.length;
+    onSelectCorridor(visibleMarkers[nextIdx].id);
+  };
 
   const focusCoords =
     selectedCorridorId !== "all"
       ? riskMarkersData.find((z) => z.id === selectedCorridorId)?.coordinates || null
       : null;
 
-  const visibleMarkers = riskMarkersData.filter((m) => {
-    if (riskFilter === "all") return true;
-    return m.riskColor === riskFilter;
-  });
+  const zoneIncidentsCount = incidents.filter(
+    (inc) => inc.camera.toLowerCase() === (selectedZone.camera || "").toLowerCase()
+  ).length;
 
   const openCameraByName = (cameraName) => {
     const cam =
@@ -36,9 +58,9 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[#F7F8F7]">
-      {/* Large Dark Urban Map Workspace */}
-      <div className="relative flex-1 min-h-[540px] bg-[#101820] overflow-hidden">
+    <div className="flex-1 flex flex-col min-h-0 min-w-0 bg-[#F7F8F7] overflow-hidden">
+      {/* Large Geospatial Map Workspace */}
+      <div className="relative flex-1 min-h-[540px] bg-[#111820] overflow-hidden">
         <UrbanRiskMap
           markers={visibleMarkers}
           selectedZone={selectedZone}
@@ -48,7 +70,7 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
           focusCoords={focusCoords}
         />
 
-        {/* Minimal White Floating Top-Left Filter Controls */}
+        {/* Top-Left Map Controls */}
         <div className="absolute top-4 left-4 z-[420] flex flex-wrap items-center gap-2 max-w-[calc(100%-2rem)]">
           <div className="bg-white border border-[#E8EBEA] rounded-md p-1 shadow-md flex items-center gap-1 text-xs">
             {[
@@ -64,7 +86,7 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
                 className={`px-2.5 py-1 rounded font-medium transition ${
                   riskFilter === tab.id
                     ? "bg-[#15966B] text-white"
-                    : "text-[#6B7280] hover:text-[#111820]"
+                    : "text-[#737D87] hover:text-[#111820]"
                 }`}
               >
                 {tab.label}
@@ -78,7 +100,7 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
             className={`px-3 py-1.5 rounded-md border text-xs font-medium shadow-md inline-flex items-center gap-1.5 transition ${
               layers.heatmap
                 ? "bg-white text-[#15966B] border-[#15966B]/40"
-                : "bg-white text-[#6B7280] border-[#E8EBEA]"
+                : "bg-white text-[#737D87] border-[#E8EBEA]"
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -90,29 +112,29 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
             onClick={() => setLayers((prev) => ({ ...prev, network: !prev.network }))}
             className={`px-3 py-1.5 rounded-md border text-xs font-medium shadow-md transition ${
               layers.network
-                ? "bg-white text-[#2563EB] border-blue-200"
-                : "bg-white text-[#6B7280] border-[#E8EBEA]"
+                ? "bg-white text-[#3B82F6] border-[#3B82F6]/30"
+                : "bg-white text-[#737D87] border-[#E8EBEA]"
             }`}
           >
             Road Network
           </button>
         </div>
 
-        {/* Floating Right Zone Info Card */}
+        {/* Right Zone Intelligence Panel */}
         <div className="hidden md:block absolute top-4 right-4 z-[420] w-80 bg-white border border-[#E8EBEA] rounded-lg shadow-lg overflow-hidden">
-          <div className="bg-[#17232D] text-white p-4 space-y-1.5">
+          <div className="bg-[#17212B] text-white p-4 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono-tech uppercase tracking-wider text-[#15966B] font-semibold">
-                Zone Dossier · Illustrative
+                Zone Intelligence · Sample
               </span>
               <span
                 className="text-[10px] font-mono-tech font-bold px-2 py-0.5 rounded"
                 style={{
                   backgroundColor:
                     selectedZone.riskColor === "red"
-                      ? "rgba(220,69,69,0.22)"
+                      ? "rgba(229,72,77,0.22)"
                       : selectedZone.riskColor === "yellow"
-                      ? "rgba(229,161,59,0.22)"
+                      ? "rgba(230,162,60,0.22)"
                       : "rgba(21,150,107,0.22)",
                   color:
                     selectedZone.riskColor === "red"
@@ -134,19 +156,28 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
           <div className="p-4 space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-2.5">
               <div className="p-2.5 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
-                <span className="text-[#6B7280] block text-[10px]">Sample Flow</span>
-                <span className="font-mono-tech font-bold text-[#111820]">{selectedZone.hourlyDensity}</span>
+                <span className="text-[#737D87] block text-[10px]">Sample Flow</span>
+                <span className="font-mono-tech font-bold text-[#111820]">
+                  {selectedZone.hourlyDensity}
+                </span>
               </div>
               <div className="p-2.5 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
-                <span className="text-[#6B7280] block text-[10px]">Posted Limit</span>
-                <span className="font-mono-tech font-bold text-[#111820]">{selectedZone.speedLimit}</span>
+                <span className="text-[#737D87] block text-[10px]">Posted Limit</span>
+                <span className="font-mono-tech font-bold text-[#111820]">
+                  {selectedZone.speedLimit}
+                </span>
               </div>
             </div>
 
-            <div className="p-2.5 rounded bg-[#F7F8F7] border border-[#E8EBEA]">
-              <span className="text-[#6B7280] block text-[10px]">Latest Sample Trigger</span>
-              <span className="font-semibold text-[#111820] mt-0.5 block">
-                {selectedZone.lastDetectedEvent}
+            <div className="p-2.5 rounded bg-[#F7F8F7] border border-[#E8EBEA] flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[#737D87] block text-[10px]">Latest Detected Trigger</span>
+                <span className="font-semibold text-[#111820] mt-0.5 block truncate">
+                  {selectedZone.lastDetectedEvent}
+                </span>
+              </div>
+              <span className="text-[11px] font-mono-tech font-semibold text-[#737D87] shrink-0">
+                {zoneIncidentsCount} logged
               </span>
             </div>
 
@@ -162,41 +193,62 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
         </div>
       </div>
 
-      {/* Bottom Checkpoint Strip */}
-      <div className="bg-white border-t border-[#E8EBEA] px-4 sm:px-6 py-3">
-        <div className="flex items-center gap-2 overflow-x-auto">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6B7280] shrink-0 mr-1">
+      {/* Non-Overflowing Checkpoint Selector Strip with Previous / Next Controls */}
+      <div className="bg-white border-t border-[#E8EBEA] px-4 sm:px-6 py-2.5 min-w-0 w-full overflow-hidden">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1 shrink-0">
             <MapPin className="w-3.5 h-3.5 text-[#15966B]" />
-            Checkpoints:
-          </span>
-          {visibleMarkers.map((zone) => {
-            const active = zone.id === selectedZone.id;
-            return (
-              <button
-                type="button"
-                key={zone.id}
-                onClick={() => onSelectCorridor && onSelectCorridor(zone.id)}
-                className={`px-3 py-1.5 rounded-md border text-xs font-medium whitespace-nowrap flex items-center gap-2 transition ${
-                  active
-                    ? "bg-[#15966B]/10 border-[#15966B]/40 text-[#111820] font-semibold"
-                    : "bg-[#F7F8F7] border-[#E8EBEA] text-[#6B7280] hover:text-[#111820]"
-                }`}
-              >
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{
-                    backgroundColor:
-                      zone.riskColor === "red"
-                        ? "#DC4545"
-                        : zone.riskColor === "yellow"
-                        ? "#E5A13B"
-                        : "#15966B",
-                  }}
-                />
-                <span>{zone.name}</span>
-              </button>
-            );
-          })}
+            <span className="hidden sm:inline text-[11px] font-semibold text-[#737D87] mr-1">
+              Checkpoints
+            </span>
+            <button
+              type="button"
+              onClick={() => handleStepCheckpoint(-1)}
+              aria-label="Previous checkpoint"
+              className="p-1 rounded border border-[#E8EBEA] bg-[#F7F8F7] hover:bg-[#E8EBEA]/60 text-[#111820] transition"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleStepCheckpoint(1)}
+              aria-label="Next checkpoint"
+              className="p-1 rounded border border-[#E8EBEA] bg-[#F7F8F7] hover:bg-[#E8EBEA]/60 text-[#111820] transition"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto py-0.5">
+            {visibleMarkers.map((zone) => {
+              const active = zone.id === selectedZone.id;
+              return (
+                <button
+                  type="button"
+                  key={zone.id}
+                  onClick={() => onSelectCorridor && onSelectCorridor(zone.id)}
+                  className={`px-3 py-1.5 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-2 transition ${
+                    active
+                      ? "bg-[#15966B]/10 border-[#15966B] text-[#111820] font-semibold"
+                      : "bg-[#F7F8F7] border-[#E8EBEA] text-[#737D87] hover:text-[#111820]"
+                  }`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor:
+                        zone.riskColor === "red"
+                          ? "#E5484D"
+                          : zone.riskColor === "yellow"
+                          ? "#E6A23C"
+                          : "#15966B",
+                    }}
+                  />
+                  <span>{zone.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -209,7 +261,7 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
           subtitle={`${inspectedCam.location} · Associated with ${selectedZone.name}`}
         >
           <div className="space-y-4">
-            <div className="rounded-md overflow-hidden border border-[#E8EBEA] bg-[#101820] aspect-video flex items-center justify-center">
+            <div className="rounded-md overflow-hidden border border-[#E8EBEA] bg-[#111820] aspect-video flex items-center justify-center">
               <VideoFeedBox
                 src={getCameraVideoSrc(inspectedCam.id)}
                 label={`${inspectedCam.name} — ${inspectedCam.label}`}
@@ -219,7 +271,7 @@ export default function RiskMap({ selectedCorridorId = "all", onSelectCorridor }
                 controls
               />
             </div>
-            <div className="text-xs text-[#6B7280] flex justify-between font-mono-tech">
+            <div className="text-xs text-[#737D87] flex justify-between font-mono-tech">
               <span>Illustrative Sample Optical Feed</span>
               <span className="text-[#15966B] font-bold">DEMO · {inspectedCam.fps} FPS</span>
             </div>
